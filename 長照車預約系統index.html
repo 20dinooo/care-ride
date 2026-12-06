@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>長照車預約系統</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#DCE5EE; --screen:#F1F5F9; --ink:#1F2F42; --line:#1F2F42; --role-ink:#1B2A3C;
+  --b3:#C3D2E2; --chip:#E1E9F1; --chip-on:#2F4560; --chip-on-ink:#F1F5F9;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121A24; --screen:#1B2633; --ink:#E6EDF5; --line:#E6EDF5; --role-ink:#0F1822;
+    --b3:#A3BAD2; --chip:#26354A; --chip-on:#E6EDF5; --chip-on-ink:#1B2633;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121A24; --screen:#1B2633; --ink:#E6EDF5; --line:#E6EDF5; --role-ink:#0F1822;
+  --b3:#A3BAD2; --chip:#26354A; --chip-on:#E6EDF5; --chip-on-ink:#1B2633;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;font-size:calc(16px*var(--k,1))}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"DFKai-SB","BiauKai","標楷體","Kaiti TC","KaiTi","LXGW WenKai TC","Noto Serif TC",serif;
+  font-weight:700;display:flex;justify-content:center;align-items:center;
+}
+.phone{
+  width:100%;max-width:430px;height:100vh;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:var(--screen);overflow:hidden;
+  display:flex;flex-direction:column;padding:14px 22px 22px;
+}
+@media (min-width:600px){
+  body{padding:24px}
+  .phone{height:860px;max-height:calc(100vh - 48px);border:5px solid var(--line);border-radius:36px}
+}
+h1{font-size:2.5rem;line-height:1.25;margin:8px 0 6px;text-align:center;font-weight:800;letter-spacing:.02em}
+.sub{text-align:center;font-size:1.35rem;margin:0 0 26px}
+.hide{display:none!important}
+.phone{position:relative}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.mcard{width:100%;background:var(--screen);border:3px solid var(--line);border-radius:22px;padding:22px 18px;display:flex;flex-direction:column;gap:12px}
+.mcard p{margin:0 0 6px;font-size:1.6rem;line-height:1.4;text-align:center;font-weight:800}
+.role.mm{min-height:4rem;font-size:1.5rem;padding:8px}
+.rec td .sm{margin:0 auto;font-size:1rem;padding:6px}
+.roles{display:flex;flex-direction:column;gap:18px;flex:1;justify-content:center}
+.role{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  min-height:7rem;border:3px solid var(--line);border-radius:22px;background:var(--b3);
+  font:inherit;font-size:2.3rem;font-weight:800;color:var(--role-ink);cursor:pointer;
+  padding:12px 16px;text-align:center;line-height:1.2;
+}
+.role:active{transform:translateY(2px)}
+.role .ic{font-size:2.4rem}
+.role span.t{font-size:2.1rem}
+.langwrap{margin-top:14px;border-top:3px solid var(--line);padding-top:14px}
+.langlabel{text-align:right;font-size:1.2rem;margin:0 0 10px}
+.langs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:center}
+.lang{
+  font:inherit;font-weight:700;background:var(--chip);color:var(--ink);
+  border:2.5px solid transparent;border-radius:16px;padding:8px 2px 6px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-height:4.9rem;
+}
+.lang .f{font-size:1.9rem;line-height:1.1}
+.lang .n{font-size:.78rem;line-height:1.15;text-align:center}
+.lang[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--line)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.aislot{display:flex;justify-content:center;align-items:center}
+.ai{width:3.6rem;height:3.6rem;flex-shrink:0;border-radius:50%;border:3px solid var(--line);background:#D64545;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.ai svg{width:62%;height:62%;fill:#fff}
+.ai:active{transform:translateY(2px)}
+.airow{margin-top:8px;display:flex}
+.toast{
+  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);
+  background:var(--ink);color:var(--screen);padding:16px 22px;border-radius:18px;font-size:1.25rem;
+  max-width:min(90vw,400px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.topbar{display:flex;justify-content:space-between;align-items:center;height:48px;margin-bottom:4px}
+.topbar.ghost{visibility:hidden}
+.iconbtn{width:48px;height:48px;border-radius:50%;border:3px solid var(--line);background:var(--b3);color:var(--role-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.iconbtn svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:active{transform:translateY(2px)}
+.ph{font-size:2.1rem;line-height:1.2;margin:4px 0 10px;font-weight:800}
+.pg{flex:1;min-height:0;display:flex;flex-direction:column}
+.recwrap{flex:1;min-height:0;overflow:auto;border:3px solid var(--line);border-radius:18px}
+.rec{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1rem;line-height:1.3}
+.rec th{font-size:1rem;padding:10px 4px;text-align:center;border-bottom:3px solid var(--line);background:var(--b3);color:var(--role-ink);position:sticky;top:0}
+.rec td{padding:12px 2px;text-align:center;border-bottom:1.5px solid var(--line);vertical-align:middle}
+.rec th+th,.rec td+td{border-left:2px solid var(--line)}
+.dates{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,minmax(min-content,1fr));grid-auto-flow:column;gap:10px;flex:1}
+.cell{font:inherit;font-weight:800;color:var(--role-ink);background:var(--b3);border:3px solid var(--line);border-radius:18px;cursor:pointer;padding:6px 8px;text-align:center;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+.cell:active{transform:translateY(2px)}
+.cell .d{font-size:1.45rem}
+.cell .w{font-size:1.1rem}
+.phrow2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.phrow2 .ph{margin:0}
+.segs{display:flex;gap:8px;flex-shrink:0}
+.seg{font:inherit;font-weight:800;font-size:1.3rem;line-height:1.2;color:var(--role-ink);background:var(--b3);border:3px solid var(--line);border-radius:16px;padding:8px 12px;cursor:pointer;opacity:.4}
+.seg[aria-pressed="true"]{opacity:1}
+.zone{border-radius:16px;padding:8px 10px 10px;margin-bottom:10px;background:color-mix(in srgb,var(--ink) 8%,var(--screen));opacity:.6}
+.zone.on{background:color-mix(in srgb,var(--ink) 22%,var(--screen));opacity:1}
+.opt:disabled{opacity:.5;cursor:default}
+.role[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+.role.small{min-height:3.6rem;font-size:1.7rem;padding:6px 36px;flex:0 0 auto}
+.role.mid{flex:1;min-height:4rem;font-size:1.7rem;padding:6px}
+.nextrow .push{margin-left:auto}
+.cell[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+.zl{font-size:2rem;font-weight:800;line-height:1.2;margin:0 0 6px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opts.hrs{grid-template-columns:repeat(3,1fr)}
+.opt{font:inherit;font-weight:800;font-size:1.8rem;min-height:3.2rem;color:var(--role-ink);background:var(--b3);border:3px solid var(--line);border-radius:16px;cursor:pointer}
+.opt[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+.nextrow{margin-top:auto;display:flex;align-items:center;gap:10px}
+/* login pages */
+.lg-head{text-align:center;margin:2px 0 10px;font-weight:800;line-height:1.25}
+.lg1{font-size:1.5rem}.lg2{font-size:2.1rem}
+.field{min-height:3.4rem;border:3px solid var(--line);border-radius:14px;font-size:1.9rem;letter-spacing:.14em;padding:4px 12px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;margin-bottom:10px}
+.capt{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.capbox{flex:1;border:3px solid var(--line);border-radius:14px;font-size:2.4rem;letter-spacing:.3em;text-align:center;padding:4px;font-weight:800;font-style:italic}
+.capbtns,.side{display:flex;flex-direction:column;gap:6px}
+.sm{font:inherit;font-weight:800;font-size:1.05rem;line-height:1.15;color:var(--role-ink);background:var(--b3);border:2.5px solid var(--line);border-radius:12px;padding:6px 8px;min-height:2.3rem;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+.sm .e{font-size:1.4rem}
+.sm:active,.key:active{background:var(--chip-on);color:var(--chip-on-ink)}
+.actrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.actrow .go{flex:1;min-height:3.8rem;font-size:1.9rem;padding:6px}
+.kb{display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;flex:1;min-height:0}
+.kb .kr{display:flex;justify-content:center;gap:6px}
+.kb .key{flex:0 0 calc((100% - 36px)/7);aspect-ratio:1;min-height:0}
+.kb.num{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px}
+.kb.num .key{aspect-ratio:auto;min-height:2.8rem;font-size:2.8rem}
+.key{font:inherit;font-weight:800;font-size:1.9rem;color:var(--role-ink);background:var(--b3);border:2.5px solid var(--line);border-radius:14px;cursor:pointer;padding:0}
+.key.dg{background:#fff;color:#1B2A3C}
+.key.dg:active{background:var(--chip-on);color:var(--chip-on-ink)}
+.infocard{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.irow{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-bottom:2px solid var(--line);padding-bottom:12px;font-size:1.45rem}
+.irow b{font-size:1.7rem}
+.half{flex:1;min-height:0;overflow:auto;padding-bottom:6px}
+.half+.half{border-top:3px dashed var(--line);padding-top:8px}
+.pt{font-size:1.6rem;margin:0 0 8px;font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.opt.cp{font-size:1.25rem;min-height:2.8rem;padding:4px;line-height:1.2}
+.srch{display:flex;gap:8px;margin-top:8px}
+.srch input{flex:1;min-width:0;font:inherit;font-weight:700;font-size:1.2rem;border:3px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--screen);color:var(--ink)}
+.srch .sm{font-size:1.4rem;min-height:2.8rem}
+.opt.ad{width:100%;font-size:1.05rem;min-height:2.4rem;text-align:left;padding:4px 10px;margin-top:6px}
+.none{margin:6px 0 0;font-size:1.05rem}
+.qbody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px}
+.ql{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;font-size:1.4rem;font-weight:800}
+.qh{font-size:.95rem;font-weight:700}
+.qo{display:grid;gap:8px;grid-template-columns:repeat(var(--c),1fr)}
+.qo .opt{font-size:1.25rem;min-height:3rem;padding:4px;line-height:1.2}
+.cdbox{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:2px 0 6px}
+.cdv{font-size:1.8rem;border:3px solid var(--line);border-radius:12px;padding:4px 12px}
+.cdl{font-size:1.1rem}
+.cdnote{font-size:.95rem;text-align:center;margin-bottom:8px;line-height:1.3}
+.ocard{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px}
+.orow .ol{font-size:1.3rem;font-weight:800}
+.orow .ov{font-size:1.2rem;line-height:1.3}
+.orow .ov small{display:block;font-size:.95rem;opacity:.85}
+.red{color:#D64545;font-size:1.7rem;font-weight:800}
+.infolink{align-self:flex-end;font:inherit;font-weight:800;font-size:1.25rem;color:var(--ink);background:none;border:none;border-bottom:3px solid var(--ink);padding:4px 2px;margin:6px 0 10px;cursor:pointer}
+.m2t{margin:0 0 6px;font-size:1.7rem;text-align:center;font-weight:800}
+.m2t.big{font-size:2.3rem;line-height:1.3;margin:10px 0 14px}
+.fr{display:flex;justify-content:space-between;font-size:1.3rem;padding:6px 0;border-bottom:1px dashed var(--line)}
+.sumline{border:0;border-top:3px solid var(--line);margin:8px 0}
+.row2{display:flex;gap:8px}
+.row2 .mm{flex:1}
+.aiwrap{position:relative;display:inline-flex}
+.aibub{display:none;position:absolute;left:0;bottom:calc(100% + 10px);z-index:6;background:#fff;color:#1B2A3C;border:3px solid var(--line);border-radius:16px;padding:8px 12px;font-size:1.05rem;line-height:1.3;width:max-content;max-width:min(270px,70vw);text-align:left}
+.aibub::after{content:"";position:absolute;left:18px;top:100%;border:9px solid transparent;border-top-color:var(--line)}
+.phone[data-page="home"] .aibub,.aiwrap:hover .aibub,.aiwrap:focus-within .aibub{display:block}
+.m2p{margin:0 0 6px;font-size:1.5rem;line-height:1.4;text-align:center;font-weight:800}
+.iconbtn.emo{font-size:1.5rem;line-height:1}
+.pfbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:space-evenly}
+.prow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:1.15rem;border-bottom:1.5px solid var(--line);padding:6px 0}
+.prow b{font-size:1.2rem}
+.prow input{flex:1;min-width:8rem;font:inherit;font-weight:700;font-size:1.1rem;border:2.5px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--screen);color:var(--ink)}
+.pl{font-size:1.3rem;margin:4px 0;font-weight:800}
+.field.on{background:color-mix(in srgb,var(--ink) 12%,var(--screen))}
+.phrow2 .role.small{padding:4px 18px;min-height:2.8rem;font-size:1.4rem}
+.favlist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.fav{border:3px solid var(--line);border-radius:16px;padding:8px 10px}
+.fav .l1{font-size:1.2rem;font-weight:800;line-height:1.3}
+.fav .l1 small{font-size:1rem;font-weight:700}
+.fav .l2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:1rem}
+.afbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.frow{display:flex;gap:8px}
+.fl{display:flex;flex-direction:column;gap:2px;font-size:1rem;flex:1;min-width:0}
+.fl input{font:inherit;font-weight:700;font-size:1.15rem;border:3px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--screen);color:var(--ink);min-width:0}
+.fmodes{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.opt.fm{font-size:1.25rem;min-height:2.8rem;padding:4px}
+.fleg{font-size:1.05rem;margin-bottom:8px;line-height:1.4}
+.fleg .ok{color:#3E9B4F}.fleg .wt{color:#D64545}
+.fgrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}
+.opt.fb{font-size:1.2rem;min-height:3rem;padding:4px;color:var(--ink)}
+.opt.fb.ok{background:color-mix(in srgb,#4CAF50 38%,var(--screen))}
+.opt.fb.wt{background:color-mix(in srgb,#E57373 45%,var(--screen))}
+.opt.fb[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink)}
+.oqwrap{flex:1;min-height:0;padding:8px;display:flex}
+.oqf{flex:1;min-height:0;overflow:auto;border:3px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 0 0 7px var(--glow)}
+.oqf.acc{--glow:color-mix(in srgb,#FFD54F 75%,var(--screen))}
+.oqf.done{--glow:color-mix(in srgb,#8BC34A 55%,var(--screen))}
+.oqf.cancel{--glow:color-mix(in srgb,#9E9E9E 60%,var(--screen))}
+.oqtag{display:inline-block;border-bottom:3px solid var(--line);font-size:1.35rem;font-weight:800;margin-bottom:10px}
+.oqbtns{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.oqb{font:inherit;font-weight:800;font-size:1.15rem;border:3px solid #8C6A5D;border-radius:14px;padding:8px 12px;background:var(--b3);color:var(--role-ink);cursor:pointer}
+.oqb:disabled{opacity:.45;cursor:default}
+.oqr{display:flex;flex-direction:column;margin:8px 0;font-size:1.05rem;line-height:1.35}
+.oqr b{font-size:1.1rem}
+.pchip{display:inline-block;border:2px solid var(--line);border-radius:6px;padding:0 6px;margin-right:4px;font-size:.95rem}
+.tl{position:relative;display:flex;justify-content:space-between;margin:12px 0 10px}
+.tl::before{content:"";position:absolute;left:6%;right:6%;top:7px;border-top:3px solid var(--line)}
+.tstep{position:relative;flex:1;text-align:center;font-size:.95rem}
+.tstep i{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--screen);margin:0 auto 4px}
+.tstep.on i{background:#E07B2A;border-color:#E07B2A}
+.tstep.on span{color:#E07B2A;font-weight:800}
+.rbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.3rem}
+.stars{display:flex;gap:2px}
+.star{font:inherit;font-size:2.1rem;line-height:1;background:none;border:none;padding:0 2px;cursor:pointer;color:#B9B9B9}
+.star.on{color:#E0A100}
+.rhead{display:flex;justify-content:flex-end;gap:2.2rem;font-size:1rem}
+.qb2{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px}
+.qb2 .qs{font-size:1.4rem;font-weight:800}
+.qb2 .qv{font-size:1.3rem}
+.qb2 .nt{font-size:1.05rem;color:#B07A00}
+</style>
+</head>
+<body>
+<main class="phone">
+  <div class="topbar ghost" id="topbar">
+    <button class="iconbtn" id="btn-back" type="button" aria-label="返回上一頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="iconbtn" id="btn-home" type="button" aria-label="回首頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  </div>
+  <h1 id="title">長照車預約系統</h1>
+  <p class="sub" id="sub">請選擇操作介面</p>
+  <h2 class="ph hide" id="ph"></h2>
+
+  <div class="roles" id="page-home">
+    <button class="role" data-ui="senior"><span class="ic" aria-hidden="true">👵🏻</span><span class="t" id="r-senior">高齡友善介面</span><span class="ic" aria-hidden="true">👴🏻</span></button>
+    <button class="role" data-ui="general"><span class="ic" aria-hidden="true">📱</span><span class="t" id="r-general">一般介面</span></button>
+  </div>
+
+  <div class="pg hide" id="page-id"></div>
+  <div class="pg hide" id="page-pw"></div>
+  <div class="pg hide" id="page-code"></div>
+
+  <div class="pg hide" id="page-menu">
+    <div class="roles">
+      <button class="role" data-act="book"><span class="ic" aria-hidden="true">📅</span><span class="t" id="a-book">我要預約</span></button>
+      <button class="role" data-act="qres"><span class="ic" aria-hidden="true">📋</span><span class="t" id="a-qres">查詢預約</span></button>
+      <button class="role" data-act="quota"><span class="ic" aria-hidden="true">💳</span><span class="t" id="a-quota">查詢額度</span></button>
+      <button class="role" data-act="maint"><span class="ic" aria-hidden="true">🗂️</span><span class="t" id="a-maint">資料維護</span></button>
+    </div>
+    <div class="airow"><span class="aislot" id="slot-menu"></span></div>
+  </div>
+
+  <div class="pg hide" id="page-info">
+    <h2 class="ph" id="info-title">乘客相關資訊</h2>
+    <div class="infocard" id="infocard"></div>
+    <div class="nextrow"><span class="aislot" id="slot-info"></span><button class="role mid" id="info-go" type="button">確認無誤，開始預約</button></div>
+  </div>
+
+  <div class="pg hide" id="page-place">
+    <div class="half" id="half-up"></div>
+    <div class="half" id="half-dn"></div>
+    <div class="nextrow"><span class="aislot" id="slot-place"></span><button class="role mid" id="place-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="pg hide" id="page-orderq">
+    <h2 class="ph" id="oq-title" style="text-align:center">訂單查詢</h2>
+    <div class="oqwrap"><div class="oqf acc" id="oq-frame"></div></div>
+    <div class="nextrow" style="margin-top:8px"><span class="aislot" id="slot-orderq"></span><button class="role mid" id="oq-prev" type="button">上一頁</button><button class="role mid" id="oq-next" type="button">下一頁</button></div>
+  </div>
+
+  <div class="pg hide" id="page-rate">
+    <div class="rbody" id="rbody"></div>
+    <div class="nextrow" style="margin-top:8px"><span class="aislot" id="slot-rate"></span><button class="role mid" id="r-send" type="button">送出</button></div>
+  </div>
+
+  <div class="pg hide" id="page-quota">
+    <h2 class="ph" id="qu-title">額度查詢</h2>
+    <div class="qb2" id="qubody"></div>
+    <div class="airow"><span class="aislot" id="slot-quota"></span></div>
+  </div>
+
+  <div class="pg hide" id="page-maint">
+    <div class="roles">
+      <button class="role" data-mt="profile" type="button"><span class="t" id="mt-pf">個人資料</span></button>
+      <button class="role" data-mt="addrs" type="button"><span class="t" id="mt-fv">常用地址</span></button>
+    </div>
+    <div class="airow"><span class="aislot" id="slot-maint"></span></div>
+  </div>
+
+  <div class="pg hide" id="page-profile">
+    <div class="phrow2"><h2 class="ph" id="pf-title">個人資料</h2><button class="iconbtn emo" id="pf-edit" type="button">✏️</button></div>
+    <div class="pfbody" id="pf-body"></div>
+    <div class="nextrow" style="margin-top:8px"><span class="aislot" id="slot-profile"></span><button class="role mid" id="pf-pw" type="button">修改密碼</button></div>
+  </div>
+
+  <div class="pg hide" id="page-pwchange">
+    <div id="pwfd"></div>
+    <div class="actrow" style="margin-top:8px"><span class="aislot" id="slot-pwchange"></span><button class="role go" id="pw-save" type="button" data-a="save">儲存</button><div class="side"><button class="sm" id="pw-bs" type="button" data-a="bs">← 倒退</button><button class="sm" id="pw-clr" type="button" data-a="clr">✕ 清除</button></div></div>
+    <div class="kb" id="pwkb"></div>
+  </div>
+
+  <div class="pg hide" id="page-addrs">
+    <div class="phrow2"><h2 class="ph" id="fv-title">常用地址</h2><button class="role small" id="fv-add" type="button">新增</button></div>
+    <div class="favlist" id="favlist"></div>
+    <div class="airow"><span class="aislot" id="slot-addrs"></span></div>
+  </div>
+
+  <div class="pg hide" id="page-addrform">
+    <h2 class="ph" id="af-title">新增常用地址</h2>
+    <div class="afbody" id="afbody"></div>
+    <div class="nextrow" style="margin-top:8px"><span class="aislot" id="slot-addrform"></span><button class="role mid" id="af-save" type="button">儲存</button></div>
+  </div>
+
+  <div class="pg hide" id="page-fleet">
+    <h2 class="ph" id="fleet-title">選擇乘車車隊</h2>
+    <div class="fmodes" id="fmodes"></div>
+    <div class="fleg" id="fleg"></div>
+    <div class="fgrid" id="fgrid"></div>
+    <div class="nextrow"><span class="aislot" id="slot-fleet"></span><button class="role mid" id="fleet-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="pg hide" id="page-order1">
+    <h2 class="ph" id="o1-title">訂單確認</h2>
+    <div class="cdbox"><b class="cdv" data-cd>15 分 00 秒</b></div>
+    <div class="cdnote" id="o1-note"></div>
+    <div class="ocard" id="o1-card"></div>
+    <div class="nextrow"><span class="aislot" id="slot-order1"></span><button class="role mid" id="o1-cancel" type="button">取消訂車</button><button class="role mid" id="o1-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="pg hide" id="page-order2">
+    <h2 class="ph" id="o2-title">訂單確認</h2>
+    <div class="cdbox"><b class="cdv" data-cd>15 分 00 秒</b></div>
+    <div class="cdnote" id="o2-note"></div>
+    <div class="ocard" id="o2-card"></div>
+    <button class="infolink" id="o2-info" type="button">ℹ️ 車資詳細資訊</button>
+    <div class="nextrow"><span class="aislot" id="slot-order2"></span><button class="role mid" id="o2-cancel" type="button">取消訂車</button><button class="role mid" id="o2-ok" type="button">確認訂車</button></div>
+  </div>
+
+  <div class="pg hide" id="page-ques">
+    <div class="qbody" id="qbody"></div>
+    <div class="nextrow"><span class="aislot" id="slot-ques"></span><button class="role mid" id="ques-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="pg hide" id="page-records">
+    <div class="recwrap">
+      <table class="rec">
+        <colgroup><col style="width:24%"><col style="width:19%"><col style="width:19%"><col style="width:15%"><col style="width:23%"></colgroup>
+        <thead><tr><th id="h-0">日期</th><th id="h-1">上車時間</th><th id="h-2">下車時間</th><th id="h-3">金額</th><th id="h-4">狀態</th></tr></thead>
+        <tbody id="rec-body"></tbody>
+      </table>
+    </div>
+    <div class="airow"><span class="aislot" id="slot-records"></span></div>
+  </div>
+
+  <div class="pg hide" id="page-book">
+    <div class="dates" id="dates"></div>
+    <div class="nextrow" style="margin-top:8px"><span class="aislot" id="slot-book"></span><button class="role small push" id="date-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="pg hide" id="page-pickup">
+    <h2 class="ph" id="pk-title">請選擇去程時間</h2>
+    <div class="zone on" id="z-h"><p class="zl" id="zl-h">時</p><div class="opts hrs" id="opts-h"></div></div>
+    <div class="zone" id="z-m"><p class="zl" id="zl-m">分</p><div class="opts" id="opts-m"></div></div>
+    <div class="nextrow"><span class="aislot" id="slot-pickup"></span><button class="role mid" id="btn-redo" type="button">重選</button><button class="role mid" id="btn-next" type="button">下一步</button></div>
+  </div>
+
+  <div class="langwrap" id="langwrap">
+    <p class="langlabel"><span aria-hidden="true">🌐</span> <span id="langlabel">切換語言</span></p>
+    <div class="langs" id="langs"><span class="aislot" id="slot-home">
+      <span class="aiwrap" id="aiwrap"><span class="aibub" id="aibub">我是樂樂！需要協助請點我</span><button class="ai" id="ai" type="button" aria-label="AI協助"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l1.6-4.6A2 2 0 0 1 7.5 8h9a2 2 0 0 1 1.9 1.4L20 14v4h-2v-1.5H6V18H4z"/><circle cx="7.5" cy="14.5" r="1.3" fill="#D64545"/><circle cx="16.5" cy="14.5" r="1.3" fill="#D64545"/></svg></button></span>
+    </span></div>
+  </div>
+  <div class="modal hide" id="modal2" role="dialog" aria-modal="true"><div class="mcard" id="m2-body"></div></div>
+  <div class="modal hide" id="modal" role="dialog" aria-modal="true"><div class="mcard"><p id="m-ask"></p><button class="role mm" id="m-yes" type="button"></button><button class="role mm" id="m-no" type="button"></button></div></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var LANGS = [
+ {code:"zh-Hant",flag:"🇹🇼",name:"國語",title:"長照車預約系統",sub:"請選擇操作介面",senior:"高齡友善介面",general:"一般介面",langlabel:"切換語言",toast:"您選擇了「{r}」，下一頁設計中",back:"返回上一頁",gohome:"回首頁",book:"我要預約",qres:"查詢預約",quota:"查詢額度",ai:"AI協助",date:"日期",h:["日期","上車時間","下車時間","金額"],am:"上午",pm:"下午",pre:1,pick:"上車時間",morn:"上午",aft:"下午",hr:"時",mn:"分",nextb:"下一步",warn:"請先選好時間",pls:"請輸入",idn:"身分證字號",pw:"密碼",cap:"驗證碼",login:"登入",bs:"倒退",clr:"清除",newc:"換一張",say:"幫我唸",warnIn:"請先輸入",err:"輸入錯誤",errc:"驗證碼錯誤，已換一組新的",trip:"選擇單程或來回",one:"單程",round:"來回",p0:"請選擇去程時間",p1:"請選擇回程時間",redo:"重選",wTrip:"請先選擇單程或來回",wDate:"請先選擇日期",stat:"狀態",done:"已完成",cancelb:"我要取消",cancelled:"已取消",ask:"是否要取消{d}的交通車預約？",yes:"是，我要取消",no:"否，回到上一頁"},
+ {code:"en",flag:"🇺🇸",name:"English",title:"Care Ride Booking",sub:"Please choose an interface",senior:"Senior-Friendly Interface",general:"Standard Interface",langlabel:"Change language",toast:"You chose “{r}”. Next page coming soon.",back:"Go back",gohome:"Home",book:"Book a Ride",qres:"View Bookings",quota:"Check Quota",ai:"AI Help",date:"Date",h:["Date","Pick-up","Drop-off","Fare"],am:"AM",pm:"PM",pre:0,pick:"Pick-up Time",morn:"Morning",aft:"Afternoon",hr:"Hour",mn:"Minute",nextb:"Next",warn:"Please choose a time first",pls:"Please enter",idn:"ID Number",pw:"Password",cap:"Verification Code",login:"Log in",bs:"Delete",clr:"Clear",newc:"New code",say:"Read aloud",warnIn:"Please enter something first",err:"Incorrect input",errc:"Wrong code. A new code has been generated.",trip:"Choose one-way or round trip",one:"One-way",round:"Round trip",p0:"Select outbound time",p1:"Select return time",redo:"Redo",wTrip:"Please choose one-way or round trip first",wDate:"Please choose a date first",stat:"Status",done:"Completed",cancelb:"Cancel",cancelled:"Cancelled",ask:"Cancel the ride booking on {d}?",yes:"Yes, cancel it",no:"No, go back"},
+ {code:"vi",flag:"🇻🇳",name:"Tiếng Việt",title:"Đặt xe chăm sóc dài hạn",sub:"Vui lòng chọn giao diện",senior:"Giao diện thân thiện người cao tuổi",general:"Giao diện thông thường",langlabel:"Đổi ngôn ngữ",toast:"Bạn đã chọn “{r}”. Trang tiếp theo sắp có.",back:"Quay lại",gohome:"Về trang chủ",book:"Đặt xe",qres:"Tra cứu đặt xe",quota:"Tra cứu hạn mức",ai:"Trợ lý AI",date:"Ngày",h:["Ngày","Giờ lên xe","Giờ xuống xe","Số tiền"],am:"SA",pm:"CH",pre:0,pick:"Giờ lên xe",morn:"Buổi sáng",aft:"Buổi chiều",hr:"Giờ",mn:"Phút",nextb:"Tiếp theo",warn:"Vui lòng chọn giờ trước",pls:"Vui lòng nhập",idn:"Số CMND/CCCD",pw:"Mật khẩu",cap:"Mã xác minh",login:"Đăng nhập",bs:"Xóa lùi",clr:"Xóa hết",newc:"Đổi mã",say:"Đọc cho tôi",warnIn:"Vui lòng nhập trước",err:"Nhập sai",errc:"Mã sai. Đã đổi mã mới.",trip:"Chọn một chiều hoặc khứ hồi",one:"Một chiều",round:"Khứ hồi",p0:"Chọn giờ đi",p1:"Chọn giờ về",redo:"Chọn lại",wTrip:"Vui lòng chọn một chiều hoặc khứ hồi trước",wDate:"Vui lòng chọn ngày trước",stat:"Trạng thái",done:"Đã hoàn thành",cancelb:"Hủy",cancelled:"Đã hủy",ask:"Bạn có muốn hủy lịch đặt xe ngày {d}?",yes:"Vâng, tôi muốn hủy",no:"Không, quay lại"},
+ {code:"fil",flag:"🇵🇭",name:"Filipino",title:"Pag-book ng Sasakyan para sa Long-Term Care",sub:"Pumili ng interface",senior:"Interface na Magiliw sa Nakatatanda",general:"Karaniwang Interface",langlabel:"Palitan ang wika",toast:"Pinili mo ang “{r}”. Darating ang susunod na pahina.",back:"Bumalik",gohome:"Pumunta sa simula",book:"Mag-book ng Sakay",qres:"Tingnan ang Booking",quota:"Tingnan ang Quota",ai:"Tulong ng AI",date:"Petsa",h:["Petsa","Sakay","Baba","Halaga"],am:"AM",pm:"PM",pre:0,pick:"Oras ng Sakay",morn:"Umaga",aft:"Hapon",hr:"Oras",mn:"Minuto",nextb:"Susunod",warn:"Pumili muna ng oras",pls:"Pakilagay ang",idn:"Numero ng ID",pw:"Password",cap:"Verification Code",login:"Mag-log in",bs:"Burahin",clr:"I-clear",newc:"Palitan",say:"Basahin",warnIn:"Maglagay muna",err:"Maling input",errc:"Mali ang code. Nagpalit ng bagong code.",trip:"Pumili ng isang biyahe o balikan",one:"Isang biyahe",round:"Balikan",p0:"Piliin ang oras ng pag-alis",p1:"Piliin ang oras ng pagbalik",redo:"Ulitin",wTrip:"Pumili muna ng isang biyahe o balikan",wDate:"Pumili muna ng petsa",stat:"Status",done:"Tapos na",cancelb:"Kanselahin",cancelled:"Kinansela",ask:"Kakanselahin ba ang booking ng sasakyan sa {d}?",yes:"Oo, kanselahin",no:"Hindi, bumalik"},
+ {code:"id",flag:"🇮🇩",name:"Indonesia",title:"Pemesanan Mobil Perawatan Jangka Panjang",sub:"Silakan pilih tampilan",senior:"Tampilan Ramah Lansia",general:"Tampilan Umum",langlabel:"Ganti bahasa",toast:"Anda memilih “{r}”. Halaman berikutnya segera hadir.",back:"Kembali",gohome:"Ke beranda",book:"Pesan Perjalanan",qres:"Lihat Pemesanan",quota:"Cek Kuota",ai:"Bantuan AI",date:"Tanggal",h:["Tanggal","Naik","Turun","Biaya"],am:"AM",pm:"PM",pre:0,pick:"Waktu Naik",morn:"Pagi",aft:"Sore",hr:"Jam",mn:"Menit",nextb:"Lanjut",warn:"Silakan pilih waktu dulu",pls:"Silakan masukkan",idn:"Nomor ID",pw:"Kata sandi",cap:"Kode verifikasi",login:"Masuk",bs:"Hapus",clr:"Bersihkan",newc:"Ganti",say:"Bacakan",warnIn:"Silakan isi dulu",err:"Input salah",errc:"Kode salah. Kode baru telah dibuat.",trip:"Pilih sekali jalan atau pulang-pergi",one:"Sekali jalan",round:"Pulang-pergi",p0:"Pilih waktu berangkat",p1:"Pilih waktu pulang",redo:"Pilih ulang",wTrip:"Silakan pilih sekali jalan atau pulang-pergi dulu",wDate:"Silakan pilih tanggal dulu",stat:"Status",done:"Selesai",cancelb:"Batalkan",cancelled:"Dibatalkan",ask:"Batalkan pemesanan mobil pada {d}?",yes:"Ya, batalkan",no:"Tidak, kembali"}
+];
+var LOC = {"zh-Hant":"zh-TW", en:"en-US", vi:"vi-VN", fil:"fil-PH", id:"id-ID"};
+var EXTRA2 = [
+ {infoT:"乘客相關資訊",iName:"姓名",iRole:"使用者身份別",iId:"證明編號",iPrev:"前期剩餘額度",iMonth:"本月剩餘額度",vName:"王小明",vRole:"一般戶",confirmb:"確認無誤，開始預約",upT:"上車地點",dnT:"下車地點",pl:["住家","北醫附醫","台大醫院","榮總"],sph:"輸入地址搜尋",none:"查無結果",useq:"使用「{q}」",wPlace:"請先選好上車與下車地點",q1:"訂車用途",q1o:["洗腎","復健","就醫"],q2:"陪同人員",q2o:["無","1 位","2 位"],q2h:"*需加收 50 元乘車費",q3:"輔具需求",q3o:["無","攜帶輪椅","乘坐輪椅上車","爬梯機"],q4:"是否同意共乘",q4h:"*若媒合成功車資打 66 折",q4o:["是","否"],wQ:"請先回答所有問題",soon:"下一頁設計中"},
+ {infoT:"Passenger Information",iName:"Name",iRole:"User type",iId:"Certificate No.",iPrev:"Previous balance",iMonth:"This month’s balance",vName:"Wang Xiao-Ming",vRole:"Regular household",confirmb:"All correct, start booking",upT:"Pick-up location",dnT:"Drop-off location",pl:["Home","TMU Hospital","NTU Hospital","Veterans General"],sph:"Search address",none:"No results",useq:"Use “{q}”",wPlace:"Please choose pick-up and drop-off locations",q1:"Purpose of ride",q1o:["Dialysis","Rehabilitation","Medical visit"],q2:"Companions",q2o:["None","1 person","2 people"],q2h:"*Extra NT$50 fare",q3:"Mobility aid",q3o:["None","Bring wheelchair","Ride in wheelchair","Stair-climbing aid"],q4:"Agree to ride sharing?",q4h:"*Fare at 66% if matched",q4o:["Yes","No"],wQ:"Please answer all questions",soon:"Next page coming soon"},
+ {infoT:"Thông tin hành khách",iName:"Họ tên",iRole:"Loại người dùng",iId:"Mã chứng nhận",iPrev:"Hạn mức kỳ trước",iMonth:"Hạn mức tháng này",vName:"Wang Xiao-Ming",vRole:"Hộ thông thường",confirmb:"Đúng rồi, bắt đầu đặt xe",upT:"Điểm lên xe",dnT:"Điểm xuống xe",pl:["Nhà","BV ĐH Y Đài Bắc","BV ĐH Đài Loan","BV Vinh Dân"],sph:"Tìm địa chỉ",none:"Không có kết quả",useq:"Dùng “{q}”",wPlace:"Vui lòng chọn điểm lên và xuống xe",q1:"Mục đích đặt xe",q1o:["Lọc thận","Phục hồi chức năng","Khám bệnh"],q2:"Người đi cùng",q2o:["Không","1 người","2 người"],q2h:"*Phụ thu 50 Đài tệ",q3:"Dụng cụ hỗ trợ",q3o:["Không","Mang xe lăn","Ngồi xe lăn lên xe","Máy leo cầu thang"],q4:"Đồng ý đi chung xe?",q4h:"*Ghép chuyến thành công giá còn 66%",q4o:["Có","Không"],wQ:"Vui lòng trả lời tất cả câu hỏi",soon:"Trang tiếp theo sắp có"},
+ {infoT:"Impormasyon ng Pasahero",iName:"Pangalan",iRole:"Uri ng user",iId:"Numero ng patunay",iPrev:"Natirang quota (nakaraan)",iMonth:"Natirang quota ngayong buwan",vName:"Wang Xiao-Ming",vRole:"Karaniwang sambahayan",confirmb:"Tama, simulan ang booking",upT:"Lugar ng sakay",dnT:"Lugar ng baba",pl:["Bahay","TMU Hospital","NTU Hospital","Veterans General"],sph:"Maghanap ng address",none:"Walang resulta",useq:"Gamitin ang “{q}”",wPlace:"Pumili ng lugar ng sakay at baba",q1:"Layunin ng biyahe",q1o:["Dialysis","Rehabilitasyon","Konsulta"],q2:"Kasama",q2o:["Wala","1 tao","2 tao"],q2h:"*May dagdag na NT$50",q3:"Kailangang gamit",q3o:["Wala","Magdala ng wheelchair","Sumakay nang naka-wheelchair","Stair-climber"],q4:"Sumasang-ayon bang makisabay?",q4h:"*66% ng pamasahe kung may katugma",q4o:["Oo","Hindi"],wQ:"Sagutin ang lahat ng tanong",soon:"Darating ang susunod na pahina"},
+ {infoT:"Informasi Penumpang",iName:"Nama",iRole:"Jenis pengguna",iId:"Nomor sertifikat",iPrev:"Sisa kuota sebelumnya",iMonth:"Sisa kuota bulan ini",vName:"Wang Xiao-Ming",vRole:"Rumah tangga umum",confirmb:"Benar, mulai pesan",upT:"Lokasi naik",dnT:"Lokasi turun",pl:["Rumah","RS TMU","RS NTU","RS Veterans General"],sph:"Cari alamat",none:"Tidak ada hasil",useq:"Gunakan “{q}”",wPlace:"Pilih lokasi naik dan turun",q1:"Tujuan perjalanan",q1o:["Cuci darah","Rehabilitasi","Berobat"],q2:"Pendamping",q2o:["Tidak ada","1 orang","2 orang"],q2h:"*Tambahan NT$50",q3:"Alat bantu",q3o:["Tidak ada","Bawa kursi roda","Naik dengan kursi roda","Alat naik tangga"],q4:"Setuju berbagi kendaraan?",q4h:"*Bayar 66% jika ada pasangan",q4o:["Ya","Tidak"],wQ:"Jawab semua pertanyaan dulu",soon:"Halaman berikutnya segera hadir"}
+];
+LANGS.forEach(function(L,i){ for (var k in EXTRA2[i]) L[k] = EXTRA2[i][k]; });
+var EXTRA3 = [
+ {p0:"請選擇上車時間",p1:"請選擇返程時間",fleetT:"選擇乘車車隊",ocT:"訂單確認",cdl:"（倒計時）",cdu:["分","秒"],note:"此預訂僅保留 15 分鐘，請盡快點選「確認訂車」完成訂車程序",oTime:"預約時段",oPay:"應付金額",fareInfo:"車資詳細資訊",cancelo:"取消訂車",confirmo:"確認訂車",fareT:"車資計算",fFare:"車資",fSub:"政府補助",fSelf:"自付金額",fComp:"陪同金額",closeb:"關閉",doneT:"✅已完成預約",retb:"預約返程",queryb:"訂單查詢",cxl:"已取消訂車",tmo:"訂單已逾時，請重新預約",rtn:"返程"},
+ {p0:"Select pick-up time",fleetT:"Choose ride fleet",ocT:"Order Confirmation",cdl:"(countdown)",cdu:["min","sec"],note:"This booking is held for 15 minutes. Please tap “Confirm booking” soon.",oTime:"Booking time",oPay:"Amount due",fareInfo:"Fare details",cancelo:"Cancel booking",confirmo:"Confirm booking",fareT:"Fare Calculation",fFare:"Fare",fSub:"Government subsidy",fSelf:"Self-paid",fComp:"Companion fee",closeb:"Close",doneT:"✅ Booking complete",retb:"Book return trip",queryb:"View orders",cxl:"Booking cancelled",tmo:"Order timed out. Please book again.",rtn:"Return"},
+ {p0:"Chọn giờ lên xe",fleetT:"Chọn đội xe",ocT:"Xác nhận đơn",cdl:"(đếm ngược)",cdu:["phút","giây"],note:"Đơn này được giữ trong 15 phút. Vui lòng nhấn “Xác nhận đặt xe” sớm.",oTime:"Thời gian đặt",oPay:"Số tiền phải trả",fareInfo:"Chi tiết giá xe",cancelo:"Hủy đặt xe",confirmo:"Xác nhận đặt xe",fareT:"Tính giá xe",fFare:"Giá xe",fSub:"Chính phủ hỗ trợ",fSelf:"Tự chi trả",fComp:"Phí người đi cùng",closeb:"Đóng",doneT:"✅ Đã đặt xong",retb:"Đặt chuyến về",queryb:"Tra cứu đơn",cxl:"Đã hủy đặt xe",tmo:"Đơn đã hết hạn. Vui lòng đặt lại.",rtn:"Chuyến về"},
+ {p0:"Piliin ang oras ng sakay",fleetT:"Pumili ng fleet",ocT:"Kumpirmasyon ng Order",cdl:"(countdown)",cdu:["min","seg"],note:"Hawak ang booking na ito nang 15 minuto. Pindutin agad ang “Kumpirmahin ang booking”.",oTime:"Oras ng booking",oPay:"Babayaran",fareInfo:"Detalye ng pamasahe",cancelo:"Kanselahin ang booking",confirmo:"Kumpirmahin ang booking",fareT:"Kalkulasyon ng Pamasahe",fFare:"Pamasahe",fSub:"Ayuda ng gobyerno",fSelf:"Sariling bayad",fComp:"Bayad sa kasama",closeb:"Isara",doneT:"✅ Tapos na ang booking",retb:"I-book ang pabalik",queryb:"Tingnan ang order",cxl:"Nakansela ang booking",tmo:"Nag-expire ang order. Mag-book ulit.",rtn:"Pabalik"},
+ {p0:"Pilih waktu naik",fleetT:"Pilih armada",ocT:"Konfirmasi Pesanan",cdl:"(hitung mundur)",cdu:["mnt","dtk"],note:"Pesanan ini ditahan 15 menit. Segera tekan “Konfirmasi pesanan”.",oTime:"Waktu pemesanan",oPay:"Jumlah yang dibayar",fareInfo:"Rincian tarif",cancelo:"Batalkan pesanan",confirmo:"Konfirmasi pesanan",fareT:"Perhitungan Tarif",fFare:"Tarif",fSub:"Subsidi pemerintah",fSelf:"Bayar sendiri",fComp:"Biaya pendamping",closeb:"Tutup",doneT:"✅ Pemesanan selesai",retb:"Pesan perjalanan pulang",queryb:"Lihat pesanan",cxl:"Pesanan dibatalkan",tmo:"Pesanan kedaluwarsa. Silakan pesan lagi.",rtn:"Pulang"}
+];
+LANGS.forEach(function(L,i){ for (var k in EXTRA3[i]) L[k] = EXTRA3[i][k]; });
+var EXTRA4 = [
+ {bub:"我是樂樂！需要協助請點我",ai1:"語音提示",ai2:"語音輸入",ai3:"預約過程困難排解",maint:"資料維護",notice:"您有一筆預約媒合成功，請至「查詢預約」查看詳細資料。",okb:"確定",pf:"個人資料",fv:"常用地址",pn:["姓名","性別","出生年月日","失能等級","障礙等級/類別","輪椅","證明編號","證明到期日","居住地址"],pv:["王小明","男","1954/07/29","5級/中度失能","中度","一般","A2037592","2032/10/25"],pwb:"修改密碼",pwNew:"請輸入新密碼",pwAgain:"請再次輸入新密碼",saveb:"儲存",pwDiff:"兩次輸入的密碼不一致",pwOk:"密碼已更新",addb:"新增",noteL:"備註：",editb:"編輯",delb:"刪除",delAsk:"您是否要刪除{n}的地址？",delYes:"是，我要刪除",delNo:"否，回上一頁",addrNew:"新增常用地址",addrEdit:"編輯常用地址",fName:"名稱（例如：住家）",fCity:"市/縣",fDist:"區",fRoad:"路/街",fNo:"號",fFloor:"樓",fUnit:"之",fNote:"備註",optL:"（非必填）",saved:"已儲存",wAddr:"請填寫名稱、市/縣、區、路/街與號"},
+ {bub:"I’m Lele! Tap me if you need help",ai1:"Voice guidance",ai2:"Voice input",ai3:"Booking troubleshooting",maint:"Manage My Data",notice:"You have a booking matched with a fleet. Please check the details under “View Bookings”.",okb:"OK",pf:"Personal Data",fv:"Saved Addresses",pn:["Name","Gender","Date of birth","Disability level","Impairment level/type","Wheelchair","Certificate No.","Certificate expiry","Home address"],pv:["Wang Xiao-Ming","Male","1954/07/29","Level 5 / Moderate","Moderate","Standard","A2037592","2032/10/25"],pwb:"Change password",pwNew:"Enter new password",pwAgain:"Enter new password again",saveb:"Save",pwDiff:"The two passwords don’t match",pwOk:"Password updated",addb:"Add",noteL:"Note: ",editb:"Edit",delb:"Delete",delAsk:"Delete the address of {n}?",delYes:"Yes, delete",delNo:"No, go back",addrNew:"Add Saved Address",addrEdit:"Edit Saved Address",fName:"Name (e.g. Home)",fCity:"City/County",fDist:"District",fRoad:"Road/Street",fNo:"No.",fFloor:"Floor",fUnit:"Unit",fNote:"Note",optL:"(optional)",saved:"Saved",wAddr:"Please fill in name, city, district, road and number"},
+ {bub:"Mình là Lạc Lạc! Cần giúp hãy nhấn vào mình",ai1:"Hướng dẫn bằng giọng nói",ai2:"Nhập bằng giọng nói",ai3:"Giải đáp khó khăn khi đặt xe",maint:"Quản lý dữ liệu",notice:"Bạn có một đơn đặt xe đã ghép đội xe thành công. Vui lòng xem chi tiết tại “Tra cứu đặt xe”.",okb:"Đồng ý",pf:"Thông tin cá nhân",fv:"Địa chỉ thường dùng",pn:["Họ tên","Giới tính","Ngày sinh","Mức độ mất khả năng","Mức độ/loại khuyết tật","Xe lăn","Mã chứng nhận","Ngày hết hạn","Địa chỉ cư trú"],pv:["Wang Xiao-Ming","Nam","1954/07/29","Cấp 5 / Trung bình","Trung bình","Thông thường","A2037592","2032/10/25"],pwb:"Đổi mật khẩu",pwNew:"Nhập mật khẩu mới",pwAgain:"Nhập lại mật khẩu mới",saveb:"Lưu",pwDiff:"Hai mật khẩu không khớp",pwOk:"Đã cập nhật mật khẩu",addb:"Thêm",noteL:"Ghi chú: ",editb:"Sửa",delb:"Xóa",delAsk:"Bạn có muốn xóa địa chỉ của {n}?",delYes:"Vâng, tôi muốn xóa",delNo:"Không, quay lại",addrNew:"Thêm địa chỉ thường dùng",addrEdit:"Sửa địa chỉ thường dùng",fName:"Tên (ví dụ: Nhà)",fCity:"Thành phố/Huyện",fDist:"Quận",fRoad:"Đường/Phố",fNo:"Số",fFloor:"Tầng",fUnit:"Phòng",fNote:"Ghi chú",optL:"(không bắt buộc)",saved:"Đã lưu",wAddr:"Vui lòng điền tên, thành phố, quận, đường và số"},
+ {bub:"Ako si Lele! Pindutin ako kung kailangan mo ng tulong",ai1:"Gabay na boses",ai2:"Input gamit ang boses",ai3:"Tulong sa problema sa booking",maint:"Pamamahala ng Datos",notice:"May booking ka na nakahanap ng fleet. Pakitingnan ang detalye sa “Tingnan ang Booking”.",okb:"OK",pf:"Personal na Datos",fv:"Mga Naka-save na Address",pn:["Pangalan","Kasarian","Petsa ng kapanganakan","Antas ng kawalan ng kakayahan","Antas/uri ng kapansanan","Wheelchair","Numero ng patunay","Petsa ng pag-expire","Tirahan"],pv:["Wang Xiao-Ming","Lalaki","1954/07/29","Antas 5 / Katamtaman","Katamtaman","Karaniwan","A2037592","2032/10/25"],pwb:"Palitan ang password",pwNew:"Ilagay ang bagong password",pwAgain:"Ilagay muli ang bagong password",saveb:"I-save",pwDiff:"Hindi magkapareho ang dalawang password",pwOk:"Na-update ang password",addb:"Magdagdag",noteL:"Tala: ",editb:"I-edit",delb:"Burahin",delAsk:"Buburahin ba ang address ng {n}?",delYes:"Oo, burahin",delNo:"Hindi, bumalik",addrNew:"Magdagdag ng Address",addrEdit:"I-edit ang Address",fName:"Pangalan (hal. Bahay)",fCity:"Lungsod/Kondado",fDist:"Distrito",fRoad:"Kalye",fNo:"Blg.",fFloor:"Palapag",fUnit:"Unit",fNote:"Tala",optL:"(opsyonal)",saved:"Na-save",wAddr:"Punan ang pangalan, lungsod, distrito, kalye at numero"},
+ {bub:"Aku Lele! Tekan aku jika butuh bantuan",ai1:"Panduan suara",ai2:"Input suara",ai3:"Bantuan masalah pemesanan",maint:"Kelola Data",notice:"Satu pemesanan Anda berhasil dicocokkan dengan armada. Lihat detailnya di “Lihat Pemesanan”.",okb:"OK",pf:"Data Pribadi",fv:"Alamat Favorit",pn:["Nama","Jenis kelamin","Tanggal lahir","Tingkat ketidakmampuan","Tingkat/jenis disabilitas","Kursi roda","Nomor sertifikat","Masa berlaku sertifikat","Alamat tinggal"],pv:["Wang Xiao-Ming","Laki-laki","1954/07/29","Tingkat 5 / Sedang","Sedang","Standar","A2037592","2032/10/25"],pwb:"Ubah kata sandi",pwNew:"Masukkan kata sandi baru",pwAgain:"Masukkan lagi kata sandi baru",saveb:"Simpan",pwDiff:"Kedua kata sandi tidak sama",pwOk:"Kata sandi diperbarui",addb:"Tambah",noteL:"Catatan: ",editb:"Ubah",delb:"Hapus",delAsk:"Hapus alamat {n}?",delYes:"Ya, hapus",delNo:"Tidak, kembali",addrNew:"Tambah Alamat Favorit",addrEdit:"Ubah Alamat Favorit",fName:"Nama (mis. Rumah)",fCity:"Kota/Kabupaten",fDist:"Kecamatan",fRoad:"Jalan",fNo:"No.",fFloor:"Lantai",fUnit:"Unit",fNote:"Catatan",optL:"(opsional)",saved:"Tersimpan",wAddr:"Isi nama, kota, kecamatan, jalan, dan nomor"}
+];
+LANGS.forEach(function(L,i){ for (var k in EXTRA4[i]) L[k] = EXTRA4[i][k]; });
+var EXTRA5 = [
+ {fl1:"時段可配合車隊",fl2:"依車隊分數排行",legOk:"可預約",legWait:"後補（需等候）",wait3:"可預約後補（至多選 3 個）",fleetN:"{x}車隊",wFleet:"請先選擇車隊",max3:"至多選 3 個車隊",oqT:"訂單查詢",stAcc:"受理",stDone:"完成",stCan:"已取消",contact:"聯絡車隊",cancelB:"取消預約",rateb:"⭐ 滿意度評分",rated:"已評分",rowTime:"預約時段",rowStatus:"處理狀態",rowFare:"負擔金額",stages:["媒合中","成立","派車","執行","完成"],prevb:"上一頁",nextp:"下一頁",fi:["服務車隊","司機","司機電話","車牌"],rFleet:"服務車隊：",rPrompt:"請依照當天乘車經驗評分：",rc:["準時性","服務態度","舒適度"],rLow:"最低",rHigh:"最高",rSend:"送出",rThanks:"感謝您的評分",wRate:"請完成所有評分",quT:"額度查詢",qPrev:"前期剩餘額度",qPrevNote:"（至116年1月歸零計算）",qUse:"本月使用狀況",qRide:"已搭乘次數（金額）",qBook:"已預約次數（預約金額）",qLeft:"剩餘額度",qHelp:"如有額度問題請回服務個管聯絡",qTrip:"{n} 趟"},
+ {fl1:"Fleets that fit my time",fl2:"Rank by fleet score",legOk:"Available",legWait:"Waitlist (may wait)",wait3:"Waitlist booking (choose up to 3)",fleetN:"Fleet {x}",wFleet:"Please choose a fleet first",max3:"Choose up to 3 fleets",oqT:"Order Inquiry",stAcc:"Accepted",stDone:"Completed",stCan:"Cancelled",contact:"Contact fleet",cancelB:"Cancel booking",rateb:"⭐ Rate service",rated:"Rated",rowTime:"Booking time",rowStatus:"Status",rowFare:"Your share",stages:["Matching","Confirmed","Dispatched","In service","Done"],prevb:"Previous",nextp:"Next",fi:["Fleet","Driver","Driver phone","Plate"],rFleet:"Fleet: ",rPrompt:"Please rate today’s ride:",rc:["Punctuality","Service attitude","Comfort"],rLow:"Lowest",rHigh:"Highest",rSend:"Submit",rThanks:"Thank you for rating",wRate:"Please complete all ratings",quT:"Quota",qPrev:"Previous balance",qPrevNote:"(resets to zero in Jan 2027)",qUse:"This month’s usage",qRide:"Rides taken (amount)",qBook:"Rides booked (booked amount)",qLeft:"Remaining quota",qHelp:"For quota questions, please contact your case manager",qTrip:"{n} trip(s)"},
+ {fl1:"Đội xe phù hợp khung giờ",fl2:"Xếp theo điểm đội xe",legOk:"Có thể đặt",legWait:"Dự phòng (cần chờ)",wait3:"Đặt dự phòng (chọn tối đa 3)",fleetN:"Đội xe {x}",wFleet:"Vui lòng chọn đội xe trước",max3:"Chọn tối đa 3 đội xe",oqT:"Tra cứu đơn",stAcc:"Đã tiếp nhận",stDone:"Hoàn thành",stCan:"Đã hủy",contact:"Liên hệ đội xe",cancelB:"Hủy đặt xe",rateb:"⭐ Đánh giá",rated:"Đã đánh giá",rowTime:"Thời gian đặt",rowStatus:"Trạng thái",rowFare:"Số tiền tự chi trả",stages:["Đang ghép","Thành lập","Điều xe","Thực hiện","Hoàn thành"],prevb:"Trang trước",nextp:"Trang sau",fi:["Đội xe","Tài xế","SĐT tài xế","Biển số"],rFleet:"Đội xe: ",rPrompt:"Vui lòng đánh giá chuyến đi hôm nay:",rc:["Đúng giờ","Thái độ phục vụ","Sự thoải mái"],rLow:"Thấp nhất",rHigh:"Cao nhất",rSend:"Gửi",rThanks:"Cảm ơn bạn đã đánh giá",wRate:"Vui lòng hoàn tất đánh giá",quT:"Hạn mức",qPrev:"Hạn mức kỳ trước",qPrevNote:"(về 0 vào tháng 1/2027)",qUse:"Sử dụng tháng này",qRide:"Số chuyến đã đi (số tiền)",qBook:"Số chuyến đã đặt (số tiền)",qLeft:"Hạn mức còn lại",qHelp:"Nếu có thắc mắc về hạn mức, vui lòng liên hệ quản lý ca",qTrip:"{n} chuyến"},
+ {fl1:"Fleet na akma sa oras",fl2:"Ayon sa score ng fleet",legOk:"Available",legWait:"Naghihintay (maghihintay)",wait3:"Waitlist (hanggang 3)",fleetN:"Fleet {x}",wFleet:"Pumili muna ng fleet",max3:"Hanggang 3 fleet lang",oqT:"Tingnan ang Order",stAcc:"Tinanggap",stDone:"Tapos na",stCan:"Nakansela",contact:"Kontakin ang fleet",cancelB:"Kanselahin ang booking",rateb:"⭐ I-rate",rated:"Na-rate na",rowTime:"Oras ng booking",rowStatus:"Katayuan",rowFare:"Sariling bayad",stages:["Naghahanap","Kumpirmado","Ipinadala","Isinasagawa","Tapos"],prevb:"Nakaraan",nextp:"Susunod",fi:["Fleet","Driver","Telepono ng driver","Plaka"],rFleet:"Fleet: ",rPrompt:"I-rate ang biyahe ngayon:",rc:["Pagiging maagap","Ugali ng serbisyo","Ginhawa"],rLow:"Pinakamababa",rHigh:"Pinakamataas",rSend:"Ipadala",rThanks:"Salamat sa rating",wRate:"Kumpletuhin ang lahat ng rating",quT:"Quota",qPrev:"Natirang quota (nakaraan)",qPrevNote:"(magiging zero sa Ene 2027)",qUse:"Paggamit ngayong buwan",qRide:"Mga biyaheng nagawa (halaga)",qBook:"Mga naka-book (halaga)",qLeft:"Natirang quota",qHelp:"Para sa tanong sa quota, makipag-ugnayan sa case manager",qTrip:"{n} biyahe"},
+ {fl1:"Armada sesuai waktu",fl2:"Urut skor armada",legOk:"Tersedia",legWait:"Cadangan (perlu menunggu)",wait3:"Pesan cadangan (maks. 3)",fleetN:"Armada {x}",wFleet:"Pilih armada dulu",max3:"Pilih maksimal 3 armada",oqT:"Cek Pesanan",stAcc:"Diterima",stDone:"Selesai",stCan:"Dibatalkan",contact:"Hubungi armada",cancelB:"Batalkan pemesanan",rateb:"⭐ Beri nilai",rated:"Sudah dinilai",rowTime:"Waktu pemesanan",rowStatus:"Status",rowFare:"Bayar sendiri",stages:["Mencocokkan","Terbentuk","Dikirim","Berjalan","Selesai"],prevb:"Sebelumnya",nextp:"Berikutnya",fi:["Armada","Pengemudi","Telepon pengemudi","Plat"],rFleet:"Armada: ",rPrompt:"Beri nilai perjalanan hari ini:",rc:["Ketepatan waktu","Sikap layanan","Kenyamanan"],rLow:"Terendah",rHigh:"Tertinggi",rSend:"Kirim",rThanks:"Terima kasih atas penilaiannya",wRate:"Lengkapi semua penilaian",quT:"Kuota",qPrev:"Sisa kuota sebelumnya",qPrevNote:"(menjadi nol pada Jan 2027)",qUse:"Pemakaian bulan ini",qRide:"Perjalanan selesai (jumlah)",qBook:"Perjalanan dipesan (jumlah)",qLeft:"Sisa kuota",qHelp:"Jika ada pertanyaan kuota, hubungi manajer kasus",qTrip:"{n} perjalanan"}
+];
+LANGS.forEach(function(L,i){ for (var k in EXTRA5[i]) L[k] = EXTRA5[i][k]; });
+var RECORDS = [[12,[9,0],[10,15],320],[7,[14,30],[15,40],280],[3,[8,30],[9,20],250],[-9,[13,0],[14,5],300],[-16,[10,0],[11,10],350],[-23,[15,0],[16,0],260]].map(function(r){
+  var n = new Date(), dt = new Date(n.getFullYear(), n.getMonth(), n.getDate() + r[0]);
+  return {d:(dt.getFullYear() - 1911) + "/" + pad(dt.getMonth() + 1) + "/" + pad(dt.getDate()), t:new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), r[1][0], r[1][1]).getTime(), a:r[1], b:r[2], p:r[3], x:false};
+});
+var cur = 0, toastTimer, page = "home";
+var PAGES = ["home","id","pw","code","menu","info","records","book","pickup","place","ques","fleet","order1","order2","maint","profile","pwchange","addrs","addrform","orderq","rate","quota"];
+var PARENT = {id:"home", pw:"id", code:"pw", menu:"home", info:"menu", records:"menu", book:"info", pickup:"book", place:"pickup", ques:"place", fleet:"ques", order1:"fleet", order2:"order1", maint:"menu", profile:"maint", pwchange:"profile", addrs:"maint", addrform:"addrs", orderq:"menu", rate:"orderq", quota:"menu"};
+var NEXT = {id:"pw", pw:"code", code:"menu"}, MAX = {id:10, pw:16, code:4};
+var val = {id:"", pw:"", code:""}, cap = "";
+var legs = [], legIdx = 0, pks = [], selDate = "", selTs = 0, fleetMode = 1, fleetSel = [], oqIdx = 0, rateIdx = 0, ratings = [0,0,0], lastShown = "";
+var ans = {q1:null,q2:null,q3:null,q4:null}, QC = {q1:3,q2:3,q3:2,q4:2};
+var ADDR = ["台北市大安區羅斯福路四段1號","台北市中正區中山南路7號","台北市北投區石牌路二段201號","台北市信義區吳興街252號","台北市大安區和平東路二段106號","台北市中山區南京東路三段219號","新北市板橋區文化路一段188號","台北市士林區中山北路五段707號"];
+function newPlace(){ return {up:{sel:"",q:"",res:null,none:false,note:""}, dn:{sel:"",q:"",res:null,none:false,note:""}}; }
+var place = newPlace(), cdEnd = 0, cdT = null;
+var CHIP_ADDR = ["台北市大安區和平東路二段106號","台北市信義區吳興街252號","台北市中正區中山南路7號","台北市北投區石牌路二段201號"];
+function mkLeg(){ return {place:newPlace(), ans:{q1:null,q2:null,q3:null,q4:null}, pk:{h:null,m:null}, fare:null}; }
+function resetBooking(){ legs = [mkLeg(), mkLeg()]; legIdx = 0; pks = [legs[0].pk, legs[1].pk]; place = legs[0].place; ans = legs[0].ans; selDate = ""; selTs = 0; fleetSel = []; fleetMode = 1; stopCd(); }
+function startReturn(){
+  var a = legs[0].place, l = legs[1];
+  l.place = {up:JSON.parse(JSON.stringify(a.dn)), dn:JSON.parse(JSON.stringify(a.up))};
+  l.ans = {q1:legs[0].ans.q1,q2:null,q3:null,q4:null}; l.pk.h = null; l.pk.m = null; l.fare = null;
+  legIdx = 1; place = l.place; ans = l.ans;
+  fleetSel = []; stopCd(); renderPick(); renderPlace(); renderQues(); renderOrders();
+  location.hash = "pickup";
+}
+function calcFare(l){
+  if (!l.fare) {
+    var f = 80 + Math.floor(Math.random() * 421), pct = 70 + Math.floor(Math.random() * 10), sub = Math.round(f * pct / 100);
+    l.fare = {f:f, sub:sub, self:f - sub, comp:0, total:0};
+  }
+  l.fare.comp = l.ans.q2 === 2 ? 50 : 0; l.fare.total = l.fare.self + l.fare.comp;
+  return l.fare;
+}
+function placeText(L,k){
+  var s = place[k].sel; if (!s) return "—";
+  if (s.charAt(0) === "c") { var f = favById(+s.slice(1)); if (!f) return "—"; return esc(favName(f)) + "<small>" + esc(addrOf(f)) + (place[k].note ? "（" + esc(place[k].note) + "）" : "") + "</small>"; }
+  return esc(s.slice(2)) + (place[k].note ? "<small>（" + esc(place[k].note) + "）</small>" : "");
+}
+function fmtCd(L,sec){ return pad(Math.floor(sec / 60)) + " " + L.cdu[0] + " " + pad(sec % 60) + " " + L.cdu[1]; }
+function paintCd(){
+  var L = LANGS[cur], r = cdEnd ? Math.max(0, Math.ceil((cdEnd - Date.now()) / 1000)) : 900, t = fmtCd(L, r);
+  document.querySelectorAll("[data-cd]").forEach(function(e){ e.textContent = t; });
+}
+function tickCd(){
+  if (!cdEnd) return;
+  paintCd();
+  if (cdEnd - Date.now() <= 0) { var L = LANGS[cur]; stopCd(); toastMsg(L.tmo); location.hash = "menu"; }
+}
+function startCd(){ if (cdEnd) return; cdEnd = Date.now() + 900000; clearInterval(cdT); cdT = setInterval(tickCd, 1000); paintCd(); }
+function stopCd(){ cdEnd = 0; clearInterval(cdT); cdT = null; }
+function renderOrders(){
+  var L = LANGS[cur], l = legs[legIdx], a = l.ans, t = l.pk;
+  var ttl = L.ocT + (legIdx ? "（" + L.rtn + "）" : "");
+  ["o1","o2"].forEach(function(k){ $(k + "-title").textContent = ttl; $(k + "-note").innerHTML = L.note.replace("，", "，<br>").replace(". ", ".<br>"); $(k + "-cancel").textContent = L.cancelo; });
+  $("o1-next").textContent = L.nextb; $("o2-ok").textContent = L.confirmo; $("o2-info").textContent = "ℹ️ " + L.fareInfo;
+  function row(lab, v){ return '<div class="orow"><div class="ol">' + lab + '</div><div class="ov">' + v + '</div></div>'; }
+  function an(q){ return a[q] === null ? "—" : L[q + "o"][a[q]]; }
+  var tm = selDate ? selDate + (t.h === null ? "" : " " + t.h + ":" + t.m) : "—";
+  $("o1-card").innerHTML = row(L.oTime, tm) + (legIdx ? "" : row(L.q1, an("q1"))) + row(L.upT, placeText(L,"up")) + row(L.dnT, placeText(L,"dn"));
+  $("o2-card").innerHTML = row(L.q2, an("q2")) + row(L.q3, an("q3")) + row(L.q4, an("q4")) + row(L.oPay, '<span class="red">' + (l.fare ? fmtMoney(L, l.fare.total) : "—") + '</span>');
+  paintCd();
+}
+var orderDone = false, notify = false, delFav = 0, pfEdit = false, pwv = ["",""], pwAct = 0, editId = 0, draft = {}, prof = {};
+var favs = [
+ {id:1,k:0,n:null,city:"台北市",dist:"大安區",road:"和平東路二段",no:"106",floor:"",sub:"",note:"家門口"},
+ {id:2,k:1,n:null,city:"台北市",dist:"信義區",road:"吳興街",no:"252",floor:"",sub:"",note:"第三醫療大樓"},
+ {id:3,k:2,n:null,city:"台北市",dist:"中正區",road:"中山南路",no:"7",floor:"",sub:"",note:""},
+ {id:4,k:3,n:null,city:"台北市",dist:"北投區",road:"石牌路二段",no:"201",floor:"",sub:"",note:""}
+], favSeq = 5;
+var PLACES = [["北醫附醫","台北市","信義區","吳興街","252"],["台大醫院","台北市","中正區","中山南路","7"],["榮總","台北市","北投區","石牌路二段","201"],["萬芳醫院","台北市","文山區","興隆路三段","111"],["馬偕紀念醫院","台北市","中山區","中山北路二段","92"],["三軍總醫院","台北市","內湖區","成功路二段","325"],["新光醫院","台北市","士林區","文昌路","95"],["國泰醫院","台北市","大安區","仁愛路四段","280"]];
+function favName(f){ return f.n !== null ? f.n : LANGS[cur].pl[f.k]; }
+function favById(id){ for (var i = 0; i < favs.length; i++) if (favs[i].id === id) return favs[i]; return null; }
+function addrOf(f){ return f.city + f.dist + f.road + f.no + "號" + (f.floor ? f.floor + "樓" + (f.sub ? "之" + f.sub : "") : ""); }
+function mask(t){ return new Array(t.length + 1).join("●"); }
+function kbRows(){
+  return ["01234","56789","ABCDEFG","HIJKLMN","OPQRSTU","VWXYZ"].map(function(r){
+    var h = ""; for (var j = 0; j < r.length; j++) h += keyBtn(r[j]);
+    return '<div class="kr">' + h + '</div>';
+  }).join("");
+}
+function renderMaint(){
+  var L = LANGS[cur];
+  $("mt-pf").textContent = L.pf; $("mt-fv").textContent = L.fv; $("fv-title").textContent = L.fv; $("fv-add").textContent = L.addb;
+  $("pf-title").textContent = L.pf; $("pf-pw").textContent = L.pwb; $("pf-edit").setAttribute("aria-label", L.editb);
+  $("af-save").textContent = L.saveb; $("aibub").textContent = L.bub;
+}
+function renderFavs(){
+  var L = LANGS[cur];
+  $("favlist").innerHTML = favs.map(function(f, i){
+    return '<div class="fav"><div class="l1">' + (i + 1) + ' ' + esc(favName(f)) + '<br><small>' + esc(addrOf(f)) + '</small></div><div class="l2"><span>' + L.noteL + esc(f.note || "") + '</span><span style="display:flex;gap:6px"><button class="sm" type="button" data-fe="' + f.id + '">' + L.editb + '</button><button class="sm" type="button" data-fd="' + f.id + '">' + L.delb + '</button></span></div></div>';
+  }).join("");
+}
+function renderProf(){
+  var L = LANGS[cur], h = "", c = L.code === "zh-Hant" ? "：" : ": ";
+  for (var i = 0; i < 9; i++){
+    var v;
+    if (i < 8) v = prof[i] !== undefined ? prof[i] : L.pv[i];
+    else { var hm = null; for (var j = 0; j < favs.length; j++) if (favs[j].k === 0) hm = favs[j]; v = hm ? addrOf(hm) : "—"; }
+    var val = (pfEdit && i < 8) ? '<input data-p="' + i + '" value="' + esc(v) + '">' : '<b>' + esc(v) + '</b>';
+    h += '<div class="prow"><span>' + L.pn[i] + c + '</span>' + val + '</div>';
+  }
+  $("pf-body").innerHTML = h; $("pf-edit").textContent = pfEdit ? "✅" : "✏️";
+}
+function renderPwc(){
+  var L = LANGS[cur];
+  $("pwfd").innerHTML = '<div class="pl">' + L.pwNew + '</div><div class="field' + (pwAct === 0 ? ' on' : '') + '" data-f="0">' + mask(pwv[0]) + '</div><div class="pl">' + L.pwAgain + '</div><div class="field' + (pwAct === 1 ? ' on' : '') + '" data-f="1">' + mask(pwv[1]) + '</div>';
+  $("pw-save").textContent = L.saveb; $("pw-bs").textContent = "← " + L.bs; $("pw-clr").textContent = "✕ " + L.clr;
+  if (!$("pwkb").innerHTML) $("pwkb").innerHTML = kbRows();
+}
+function renderForm(){
+  var L = LANGS[cur];
+  function inp(k, lab){ return '<label class="fl"><span>' + lab + '</span><input data-d="' + k + '" value="' + esc(draft[k] || "") + '"></label>'; }
+  $("af-title").textContent = editId ? L.addrEdit : L.addrNew;
+  $("afbody").innerHTML = '<div class="srch" style="margin-top:0"><input type="search" id="af-q" placeholder="' + esc(L.sph + " " + L.optL) + '"><button class="sm" type="button" id="af-go" aria-label="' + esc(L.sph) + '">🔍</button></div><div id="af-res"></div>'
+    + inp("n", L.fName) + '<div class="frow">' + inp("city", L.fCity) + inp("dist", L.fDist) + '</div>' + inp("road", L.fRoad)
+    + '<div class="frow">' + inp("no", L.fNo) + inp("floor", L.fFloor) + inp("sub", L.fUnit) + '</div>' + inp("note", L.fNote);
+}
+function afSearch(){
+  var q = $("af-q").value.trim(), L = LANGS[cur], r = $("af-res");
+  if (!q) { r.innerHTML = ""; return; }
+  var m = PLACES.filter(function(x){ return (x[0] + x[1] + x[2] + x[3] + x[4]).indexOf(q) > -1; }).slice(0, 4);
+  r.innerHTML = m.length ? m.map(function(x){ return '<button class="opt ad" type="button" data-ap="' + PLACES.indexOf(x) + '">' + esc(x[0] + "　" + x[1] + x[2] + x[3] + x[4] + "號") + '</button>'; }).join("") : '<p class="none">' + L.none + '</p>';
+}
+function startForm(id){
+  editId = id || 0;
+  var f = id ? favById(id) : null;
+  draft = f ? {n:favName(f), city:f.city, dist:f.dist, road:f.road, no:f.no, floor:f.floor, sub:f.sub, note:f.note} : {};
+  renderForm();
+}
+function saveFav(){
+  var L = LANGS[cur], d = draft;
+  if (!d.n || !d.city || !d.dist || !d.road || !d.no) { toastMsg(L.wAddr); return; }
+  var rec = {n:d.n, city:d.city, dist:d.dist, road:d.road, no:d.no, floor:d.floor || "", sub:d.sub || "", note:d.note || ""};
+  if (editId) { var f = favById(editId); for (var k in rec) f[k] = rec[k]; }
+  else { rec.id = favSeq++; rec.k = null; favs.push(rec); }
+  toastMsg(L.saved); renderFavs(); renderPlace(); location.hash = "addrs";
+}
+function askDel(id){
+  var L = LANGS[cur], f = favById(id); if (!f) return;
+  delFav = id;
+  modal2('<p class="m2p">' + L.delAsk.replace("{n}", esc(favName(f))) + '</p><button class="role mm" type="button" data-m2="delyes">' + L.delYes + '</button><button class="role mm" type="button" data-m2="close">' + L.delNo + '</button>');
+}
+function dayTs(off){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + off).getTime(); }
+var HOME = {k:0,n:null,a:"台北市大安區和平東路二段106號",note:"家門口"}, PMH = {k:1,n:null,a:"台北市信義區吳興街252號",note:"第三醫療大樓"};
+var orders = [
+ {ts:dayTs(14),t:"9:30",st:"matching",fare:210,up:HOME,dn:PMH,fleet:"A"},
+ {ts:dayTs(7),t:"14:30",st:"set",fare:210,up:PMH,dn:HOME,fleet:"E"},
+ {ts:dayTs(-7),t:"9:30",st:"done",fare:210,up:HOME,dn:PMH,fleet:"A",rated:false},
+ {ts:dayTs(-14),t:"14:30",st:"cancel",fare:0,up:PMH,dn:HOME,fleet:"E"}
+];
+var F2 = [["A",1],["E",1],["F",1],["C",0],["B",0],["D",0],["G",0],["H",0],["I",0],["L",1],["J",0],["K",0]], NOACC = {C:1,H:1,K:1};
+function placeInfo(pl){
+  var s = pl.sel; if (!s) return {k:null,n:"",a:"—",note:""};
+  if (s.charAt(0) === "c") { var f = favById(+s.slice(1)); if (!f) return {k:null,n:"",a:"—",note:""}; return {k:f.k,n:f.n,a:addrOf(f),note:pl.note || ""}; }
+  return {k:null,n:"",a:s.slice(2),note:pl.note || ""};
+}
+function addOrder(){
+  var l = legs[legIdx];
+  orders.unshift({ts:selTs || dayTs(1), t:l.pk.h + ":" + l.pk.m, st:"matching", fare:calcFare(l).total, up:placeInfo(l.place.up), dn:placeInfo(l.place.dn), fleet:(l.fleet && l.fleet[0]) || "A", mine:true, rated:false});
+}
+function rocLab(ts, L){
+  var dt = new Date(ts), zh = L.code === "zh-Hant", md = (dt.getFullYear() - 1911) + "/" + (dt.getMonth() + 1) + "/" + dt.getDate();
+  return md + (zh ? "（" + "日一二三四五六".charAt(dt.getDay()) + "）" : " (" + fmtDate(LOC[L.code], {weekday:"short"}, dt) + ")");
+}
+function placeCell(L, i){
+  var nm = i.n ? i.n : (i.k !== null ? L.pl[i.k] : "");
+  return (nm ? '<span class="pchip">' + esc(nm) + '</span> ' : '') + esc(i.a) + (i.note ? "（" + esc(i.note) + "）" : "");
+}
+function fleetInfo(L, x){
+  var c = x.charCodeAt(0) - 65;
+  return [L.fleetN.replace("{x}", x), ["陳大明","林志豪","張美玲","李建國"][c % 4], "09" + (12 + c) + "-345-" + (100 + c * 7), "ABC-" + (1200 + c * 11)];
+}
+function renderFleet(){
+  var L = LANGS[cur], need = ans.q3 !== null && ans.q3 > 0;
+  $("fleet-title").textContent = L.fleetT;
+  $("fmodes").innerHTML = [1,2].map(function(m){ return '<button class="opt fm" type="button" data-fm="' + m + '" aria-pressed="' + (fleetMode === m) + '">' + (m === 1 ? L.fl1 : L.fl2) + '</button>'; }).join("");
+  var base = fleetMode === 1 ? ["A","B","E","F","I","L"].map(function(x){ return [x,1]; }) : F2;
+  var list = base.filter(function(f){ return !(need && NOACC[f[0]]); });
+  $("fleg").innerHTML = fleetMode === 2 ? '<span class="ok">●</span> ' + L.legOk + '　<span class="wt">●</span> ' + L.legWait + '<br>' + L.wait3 : "";
+  $("fgrid").innerHTML = list.map(function(f){ return '<button class="opt fb ' + (f[1] ? 'ok' : 'wt') + '" type="button" data-fl="' + f[0] + '" aria-pressed="' + (fleetSel.indexOf(f[0]) > -1) + '">' + L.fleetN.replace("{x}", f[0]) + '</button>'; }).join("");
+}
+function oqRow(lab, v){ return '<div class="oqr"><b>' + lab + '</b><span>' + v + '</span></div>'; }
+function renderOQ(){
+  var L = LANGS[cur], o = orders[oqIdx];
+  $("oq-title").textContent = L.oqT;
+  if (!o) { $("oq-frame").innerHTML = ""; return; }
+  var live = o.st === "matching" || o.st === "set";
+  var cls = o.st === "done" ? "done" : (o.st === "cancel" ? "cancel" : "acc");
+  var h = '<div class="oqtag">' + (o.st === "done" ? L.stDone : (o.st === "cancel" ? L.stCan : L.stAcc)) + '</div>';
+  if (live) h += '<div class="oqbtns"><button class="oqb" type="button" data-oq="contact"' + (o.st === "set" ? '' : ' disabled') + '>' + L.contact + '</button><button class="oqb" type="button" data-oq="cancel">' + L.cancelB + '</button></div>';
+  if (o.st === "done") h += '<div class="oqbtns"><button class="oqb" type="button" data-oq="rate"' + (o.rated ? ' disabled' : '') + '>' + (o.rated ? L.rated : L.rateb) + '</button></div>';
+  h += oqRow(L.rowTime, rocLab(o.ts, L) + " " + o.t) + oqRow(L.upT, placeCell(L, o.up)) + oqRow(L.dnT, placeCell(L, o.dn));
+  if (live) {
+    var cs = o.st === "matching" ? 0 : 1;
+    h += oqRow(L.rowStatus, "") + '<div class="tl">' + L.stages.map(function(t, i){ return '<div class="tstep' + (i === cs ? ' on' : '') + '"><i></i><span>' + t + '</span></div>'; }).join("") + '</div>';
+  } else h += oqRow(L.rowStatus, o.st === "done" ? L.stDone : L.stCan);
+  if (o.st !== "cancel") h += oqRow(L.rowFare, '<span class="red" style="font-size:1.3rem">' + fmtMoney(L, o.fare) + '</span>');
+  $("oq-frame").className = "oqf " + cls; $("oq-frame").innerHTML = h;
+  $("oq-prev").textContent = L.prevb; $("oq-next").textContent = L.nextp;
+  $("oq-prev").style.display = oqIdx > 0 ? "" : "none"; $("oq-next").style.display = oqIdx < orders.length - 1 ? "" : "none";
+}
+function renderRate(){
+  var L = LANGS[cur], o = orders[rateIdx] || orders[0], f = o ? o.fleet : "A", h = "";
+  h += '<div class="m2p" style="text-align:left">' + L.rFleet + L.fleetN.replace("{x}", f) + '<br>' + L.rPrompt + '</div><div class="rhead"><span>' + L.rLow + '</span><span>' + L.rHigh + '</span></div>';
+  L.rc.forEach(function(n, r){
+    h += '<div class="rrow"><span>' + n + '</span><span class="stars">';
+    for (var i = 1; i <= 5; i++) h += '<button class="star' + (i <= ratings[r] ? ' on' : '') + '" type="button" data-r="' + r + '" data-s="' + i + '" aria-label="' + i + '">' + (i <= ratings[r] ? "★" : "☆") + '</button>';
+    h += '</span></div>';
+  });
+  $("rbody").innerHTML = h; $("r-send").textContent = L.rSend;
+}
+function renderQuota(){
+  var L = LANGS[cur], tr = function(n, amt){ return L.qTrip.replace("{n}", n) + (L.code === "zh-Hant" ? "（" + amt + "）" : " (" + amt + ")"); };
+  $("qu-title").textContent = L.quT;
+  $("qubody").innerHTML = '<div><div class="qs">' + L.qPrev + '</div><div class="qv">' + fmtMoney(L, 1200) + ' <span class="nt">' + L.qPrevNote + '</span></div></div>'
+    + '<div><div class="qs">' + L.qUse + '</div><div class="qv">' + L.qRide + ' = ' + tr(2, fmtMoney(L, 420)) + '</div><div class="qv">' + L.qBook + ' = ' + tr(1, fmtMoney(L, 210)) + '</div><div class="qv">' + L.qLeft + ' = <span class="red">' + fmtMoney(L, 1260) + '</span></div></div>'
+    + '<div class="qv" style="font-size:1.1rem">' + L.qHelp + '</div>';
+}
+function showContact(){
+  var L = LANGS[cur], o = orders[oqIdx], v = fleetInfo(L, o.fleet);
+  modal2(L.fi.map(function(n, i){ return '<div class="fr"><span>' + n + '</span><span>' + v[i] + '</span></div>'; }).join("") + '<button class="role mm" type="button" data-m2="close">' + L.closeb + '</button>');
+}
+function askCancelOrder(){
+  var L = LANGS[cur], o = orders[oqIdx];
+  modal2('<p class="m2p">' + L.ask.replace("{d}", rocLab(o.ts, L)) + '</p><button class="role mm" type="button" data-m2="ocyes">' + L.yes + '</button><button class="role mm" type="button" data-m2="close">' + L.no + '</button>');
+}
+function showAi(){
+  var L = LANGS[cur];
+  modal2('<h3 class="m2t">' + L.ai + '</h3><button class="role mm" type="button" data-m2="ai1">🔊 ' + L.ai1 + '</button><button class="role mm" type="button" data-m2="ai2">🎤 ' + L.ai2 + '</button><button class="role mm" type="button" data-m2="ai3">💬 ' + L.ai3 + '</button><button class="role mm" type="button" data-m2="close">' + L.closeb + '</button>');
+}
+function showNotice(){
+  var L = LANGS[cur];
+  modal2('<p class="m2p">' + L.notice + '</p><button class="role mm" type="button" data-m2="close">' + L.okb + '</button>');
+}
+function modal2(html){ $("m2-body").innerHTML = html; $("modal2").classList.remove("hide"); }
+function showFare(){
+  var L = LANGS[cur], f = calcFare(legs[legIdx]);
+  function r(a, b, red){ return '<div class="fr"><span>' + a + '</span><span' + (red ? ' class="red" style="font-size:1.3rem"' : '') + '>' + b + '</span></div>'; }
+  modal2('<h3 class="m2t">' + L.fareT + '</h3>' + r(L.fFare, fmtMoney(L,f.f)) + r(L.fSub, fmtMoney(L,f.sub)) + r(L.fSelf, fmtMoney(L,f.self)) + r(L.fComp, fmtMoney(L,f.comp)) + '<hr class="sumline">' + r(L.oPay, fmtMoney(L,f.total), 1) + '<button class="role mm" type="button" data-m2="close">' + L.closeb + '</button>');
+}
+function showDone(){
+  var L = LANGS[cur];
+  modal2('<h3 class="m2t big">' + L.doneT + '</h3><div class="row2">' + (legIdx === 0 ? '<button class="role mm" type="button" data-m2="ret">' + L.retb + '</button>' : '') + '<button class="role mm" type="button" data-m2="query">' + L.queryb + '</button>' + (legIdx === 1 ? '<button class="role mm" type="button" data-m2="home">' + L.gohome + '</button>' : '') + '</div>');
+}
+function cancelOrder(){ var L = LANGS[cur]; stopCd(); toastMsg(L.cxl); location.hash = "menu"; }
+resetBooking();
+var HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20], MINS = ["00","15","30","45"];
+function leg(){ return legIdx; }
+function pageOf(p){ return p === "return" ? "pickup" : p; }
+
+function pad(n){ return n < 10 ? "0" + n : "" + n; }
+function fmtTime(L,t){ var ap = t[0] < 12 ? L.am : L.pm, s = (t[0] % 12 || 12) + ":" + pad(t[1]); return L.pre ? ap + s : s + " " + ap; }
+function fmtMoney(L,n){ return L.code === "zh-Hant" ? n + "元" : "NT$" + n; }
+function fmtDate(loc,opt,dt){ try { return new Intl.DateTimeFormat(loc,opt).format(dt); } catch(e){ return new Intl.DateTimeFormat("en-US",opt).format(dt); } }
+function toastMsg(m){
+  var t = $("toast"); t.textContent = m; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+function newCap(){ cap = String(1000 + Math.floor(Math.random() * 9000)); val.code = ""; if ($("capbox")) { $("capbox").textContent = cap; upd("code"); } }
+function say(){
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(cap.split("").join(", "));
+  u.lang = LOC[LANGS[cur].code]; u.rate = .8; speechSynthesis.speak(u);
+}
+function upd(p){
+  var f = $("f-" + p); if (!f) return;
+  f.textContent = p === "pw" ? new Array(val.pw.length + 1).join("●") : val[p];
+}
+function keyBtn(k){ return '<button class="key' + (/\d/.test(k) ? ' dg' : '') + '" type="button" data-k="' + k + '">' + k + '</button>'; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+function renderInfo(){
+  var L = LANGS[cur], c = L.code === "zh-Hant" ? "：" : ": ";
+  $("info-title").textContent = L.infoT; $("info-go").textContent = L.confirmb;
+  var rows = [[L.iName,L.vName],[L.iRole,L.vRole],[L.iId,"A2000000"],[L.iPrev,fmtMoney(L,0)],[L.iMonth,fmtMoney(L,1680)]];
+  $("infocard").innerHTML = rows.map(function(r){ return '<div class="irow"><span>' + r[0] + c + '</span><b>' + r[1] + '</b></div>'; }).join("");
+}
+function renderPlace(){
+  var L = LANGS[cur];
+  ["up","dn"].forEach(function(k){
+    var s = place[k], h = '<h3 class="pt">' + (k === "up" ? L.upT : L.dnT) + '</h3><div class="chips">';
+    favs.forEach(function(f){ h += '<button class="opt cp" type="button" data-pk="' + k + '" data-c="' + f.id + '" aria-pressed="' + (s.sel === "c" + f.id) + '">' + esc(favName(f)) + '</button>'; });
+    h += '</div><div class="srch"><input type="search" id="q-' + k + '" placeholder="' + esc(L.sph) + '" value="' + esc(s.q) + '"><button class="sm" type="button" data-pk="' + k + '" data-go="1" aria-label="' + esc(L.sph) + '">🔍</button></div>';
+    if (s.res) {
+      if (s.none) h += '<p class="none">' + L.none + '</p>';
+      s.res.forEach(function(a,i){ h += '<button class="opt ad" type="button" data-pk="' + k + '" data-a="' + i + '" aria-pressed="' + (s.sel === "a:" + a.v) + '">' + esc(a.l) + '</button>'; });
+    }
+    h += '<label class="fl" style="margin-top:8px"><span>' + L.fNote + '</span><input data-note="' + k + '" value="' + esc(s.note || "") + '"></label>';
+    $("half-" + k).innerHTML = h;
+  });
+}
+function doSearch(k){
+  var s = place[k], q = $("q-" + k).value.trim();
+  s.q = q;
+  if (!q) { s.res = null; renderPlace(); return; }
+  var r = ADDR.filter(function(a){ return a.indexOf(q) > -1; }).slice(0, 3).map(function(a){ return {v:a, l:a}; });
+  s.none = r.length === 0;
+  r.push({v:q, l:LANGS[cur].useq.replace("{q}", q)});
+  s.res = r; renderPlace();
+}
+function renderQues(){
+  var L = LANGS[cur], h = "";
+  ["q1","q2","q3","q4"].forEach(function(q){
+    if (q === "q1" && legIdx === 1) return;
+    var hint = q === "q2" ? (ans.q2 === 2 ? L.q2h : "") : (q === "q4" ? L.q4h : "");
+    h += '<div><div class="ql"><span>' + L[q] + '</span><span class="qh">' + hint + '</span></div><div class="qo" style="--c:' + QC[q] + '">';
+    L[q + "o"].forEach(function(n,i){ h += '<button class="opt" type="button" data-q="' + q + '" data-i="' + i + '" aria-pressed="' + (ans[q] === i) + '">' + n + '</button>'; });
+    h += '</div></div>';
+  });
+  $("qbody").innerHTML = h;
+}
+function renderLogin(){
+  $("slot-home").appendChild($("aiwrap"));
+  var L = LANGS[cur];
+  var kb = ["01234","56789","ABCDEFG","HIJKLMN","OPQRSTU","VWXYZ"].map(function(s){
+    var r = ""; for (var j = 0; j < s.length; j++) r += keyBtn(s[j]);
+    return '<div class="kr">' + r + '</div>';
+  }).join("");
+  var numkb = "";
+  for (var n = 1; n < 10; n++) numkb += keyBtn(n);
+  numkb += '<span></span>' + keyBtn(0) + '<span></span>';
+  var side = '<div class="side"><button class="sm" type="button" data-a="bs">← ' + L.bs + '</button><button class="sm" type="button" data-a="clr">✕ ' + L.clr + '</button></div>';
+  function build(p, name, btn, extra, keys, cls){
+    $("page-" + p).innerHTML =
+      '<div class="lg-head"><div class="lg1">' + L.pls + '</div><div class="lg2">' + name + '</div></div>' + extra +
+      '<div class="field" id="f-' + p + '"></div>' +
+      '<div class="actrow"><span class="aislot" id="slot-' + p + '"></span><button class="role go" type="button" data-a="next">' + btn + '</button>' + side + '</div>' +
+      '<div class="kb ' + cls + '">' + keys + '</div>';
+    upd(p);
+  }
+  build("id", L.idn, L.nextb, "", kb, "");
+  build("pw", L.pw, L.nextb, "", kb, "");
+  build("code", L.cap,  L.login,
+    '<div class="capt"><div class="capbox" id="capbox">' + cap + '</div><div class="capbtns">' +
+    '<button class="sm" type="button" data-a="new"><span class="e">🔁</span>' + L.newc + '</button>' +
+    '<button class="sm" type="button" data-a="say"><span class="e">🔊</span>' + L.say + '</button></div></div>', numkb, "num");
+}
+function renderRec(){
+  var L = LANGS[cur];
+  for (var i = 0; i < 4; i++) $("h-" + i).textContent = L.h[i];
+  $("h-4").textContent = L.stat;
+  $("rec-body").innerHTML = RECORDS.map(function(r, i){
+    var st = r.x ? L.cancelled : (r.t < Date.now() ? L.done : '<button class="sm" type="button" data-i="' + i + '">' + L.cancelb + '</button>');
+    return "<tr><td>" + r.d + "</td><td>" + fmtTime(L,r.a) + "</td><td>" + fmtTime(L,r.b) + "</td><td>" + fmtMoney(L,r.p) + "</td><td>" + st + "</td></tr>";
+  }).join("");
+}
+function renderBook(){
+  var L = LANGS[cur], loc = LOC[L.code], n = new Date(), h = "";
+  for (var i = 0; i < 14; i++){
+    var dt = new Date(n.getFullYear(), n.getMonth(), n.getDate() + i);
+    var zh = L.code === "zh-Hant";
+    var md = (dt.getFullYear() - 1911) + "/" + (dt.getMonth() + 1) + "/" + dt.getDate();
+    var wd = zh ? "（" + "日一二三四五六".charAt(dt.getDay()) + "）" : "(" + fmtDate(loc,{weekday:"short"},dt) + ")";
+    var lab = zh ? md + wd : md + " " + wd;
+    h += '<button class="cell" type="button" aria-pressed="' + (selDate === lab) + '" data-label="' + lab + '" data-ts="' + dt.getTime() + '"><span class="d">' + md + '</span><span class="w">' + wd + '</span></button>';
+  }
+  $("dates").innerHTML = h;
+}
+function renderPick(){
+  var L = LANGS[cur], s = pks[leg()];
+  $("pk-title").textContent = leg() ? L.p1 : L.p0;
+  $("zl-h").textContent = L.hr; $("zl-m").textContent = L.mn; $("btn-next").textContent = L.nextb; $("btn-redo").textContent = L.redo;
+  $("z-h").classList.toggle("on", s.h === null); $("z-m").classList.toggle("on", s.h !== null);
+  $("opts-h").innerHTML = HOURS.map(function(h){ return '<button class="opt" type="button" data-h="' + h + '" aria-pressed="' + (s.h === h) + '">' + h + '</button>'; }).join("");
+  $("opts-m").innerHTML = MINS.map(function(m){ return '<button class="opt" type="button" data-m="' + m + '"' + (s.h === null ? ' disabled' : '') + ' aria-pressed="' + (s.m === m) + '">' + m + '</button>'; }).join("");
+}
+function pickLabel(){ var s = pks[leg()]; return pad(s.h) + ":" + s.m; }
+
+function renderSub(){
+  var L = LANGS[cur];
+  $("sub").textContent = L.sub;
+  $("ph").textContent = page === "records" ? L.qres : (page === "book" ? L.date : (page === "trip" ? L.trip : ""));
+}
+function apply(p){
+  page = p;
+  PAGES.forEach(function(q){ $("page-" + q).classList.toggle("hide", q !== pageOf(p)); });
+  var home = p === "home";
+  $("title").classList.toggle("hide", !home);
+  $("sub").classList.toggle("hide", !home);
+  $("ph").classList.toggle("hide", !(p === "records" || p === "book" || p === "trip"));
+  $("langwrap").classList.toggle("hide", !home);
+  $("topbar").classList.toggle("ghost", home);
+  renderSub();
+  if (pageOf(p) === "pickup") renderPick();
+  document.querySelector(".phone").dataset.page = p;
+  var slot = $("slot-" + pageOf(p)); if (slot) slot.appendChild($("aiwrap"));
+}
+function need(){
+  var root = document.documentElement, ph = document.querySelector(".phone"), k = 1;
+  root.style.setProperty("--k", k);
+  while (k > 0.45 && (ph.scrollHeight > ph.clientHeight + 1 || ph.scrollWidth > ph.clientWidth + 1)){
+    k = Math.round((k - 0.04) * 100) / 100; root.style.setProperty("--k", k);
+  }
+  return k;
+}
+function fit(){
+  var keep = page, m = 1;
+  PAGES.forEach(function(p){ apply(p); m = Math.min(m, need()); });
+  apply(keep);
+  document.documentElement.style.setProperty("--k", m);
+}
+function show(p){
+  var prevP = lastShown; lastShown = p;
+  apply(p);
+  if (p === "book") renderBook();
+  if (p === "pickup") renderPick();
+  if (p === "order1") { startCd(); renderOrders(); }
+  if (p === "order2") { calcFare(legs[legIdx]); renderOrders(); }
+  if (p === "profile") { pfEdit = false; renderProf(); }
+  if (p === "pwchange") { pwv = ["",""]; pwAct = 0; renderPwc(); }
+  if (p === "addrs") renderFavs();
+  if (p === "fleet") renderFleet();
+  if (p === "orderq") { if (prevP !== "rate") oqIdx = 0; renderOQ(); }
+  if (p === "rate") renderRate();
+  if (p === "quota") renderQuota();
+  if (p === "menu" && notify) { notify = false; orders.forEach(function(o){ if (o.mine && o.st === "matching") o.st = "set"; }); showNotice(); }
+  window.scrollTo(0, 0); document.querySelector(".phone").scrollTop = 0;
+}
+function route(){
+  closeModal();
+  var h = location.hash.replace("#", "");
+  if (["","home","id","pw","code","menu","info","records","book"].indexOf(h) > -1) stopCd();
+  show((PAGES.indexOf(h) > -1 || h === "return") ? h : "home");
+}
+function setLang(i){
+  cur = i;
+  var L = LANGS[i];
+  document.documentElement.lang = L.code; document.title = L.title;
+  $("title").textContent = L.title; $("langlabel").textContent = L.langlabel;
+  $("r-senior").textContent = L.senior; $("r-general").textContent = L.general;
+  $("a-book").textContent = L.book; $("a-qres").textContent = L.qres; $("a-quota").textContent = L.quota; $("a-maint").textContent = L.maint;
+  $("date-next").textContent = L.nextb; $("place-next").textContent = L.nextb; $("ques-next").textContent = L.nextb; $("fleet-next").textContent = L.nextb; $("fleet-title").textContent = L.fleetT;
+  $("btn-back").setAttribute("aria-label", L.back); $("btn-home").setAttribute("aria-label", L.gohome);
+  $("ai").setAttribute("aria-label", L.ai);
+  var btns = document.querySelectorAll(".lang");
+  for (var j = 0; j < btns.length; j++) btns[j].setAttribute("aria-pressed", j === i ? "true" : "false");
+  try { localStorage.setItem("lang", String(i)); } catch(e){}
+  renderLogin(); renderRec(); renderBook(); renderPick(); renderInfo(); renderPlace(); renderQues(); renderOrders(); renderMaint(); renderFavs(); renderProf(); renderPwc(); renderForm(); renderFleet(); renderOQ(); renderRate(); renderQuota(); fit();
+}
+
+LANGS.forEach(function(L,i){
+  var b = document.createElement("button");
+  b.className = "lang"; b.type = "button"; b.setAttribute("aria-label", L.name);
+  b.innerHTML = '<span class="f" aria-hidden="true">' + L.flag + '</span><span class="n">' + L.name + '</span>';
+  b.addEventListener("click", function(){ setLang(i); });
+  $("langs").appendChild(b);
+});
+
+window.addEventListener("hashchange", route);
+$("btn-back").addEventListener("click", function(){ location.hash = (page === "pickup" && legIdx === 1) ? "menu" : (PARENT[page] || "home"); });
+$("btn-home").addEventListener("click", function(){ location.hash = "home"; });
+$("ai").addEventListener("click", showAi);
+
+document.querySelector("[data-ui=senior]").addEventListener("click", function(){
+  val = {id:"", pw:"", code:""}; newCap(); ["id","pw"].forEach(upd);
+  location.hash = "id";
+});
+document.querySelector("[data-ui=general]").addEventListener("click", function(){
+  var L = LANGS[cur]; toastMsg(L.toast.replace("{r}", L.general));
+});
+document.querySelectorAll(".role[data-act]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var a = b.dataset.act, L = LANGS[cur];
+    if (a === "book") { resetBooking(); renderBook(); renderPlace(); renderQues(); renderPick(); renderOrders(); location.hash = "info"; }
+    else if (a === "qres") location.hash = "orderq";
+    else if (a === "quota") location.hash = "quota";
+    else if (a === "maint") location.hash = "maint";
+    else toastMsg(L.toast.replace("{r}", L[a]));
+  });
+});
+["id","pw","code"].forEach(function(p){
+  $("page-" + p).addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    var a = b.dataset.a, L = LANGS[cur];
+    if (b.dataset.k !== undefined) { if (val[p].length < MAX[p]) val[p] += b.dataset.k; upd(p); }
+    else if (a === "bs") { val[p] = val[p].slice(0, -1); upd(p); }
+    else if (a === "clr") { val[p] = ""; upd(p); }
+    else if (a === "new") newCap();
+    else if (a === "say") say();
+    else if (a === "next") {
+      if (!val[p]) { toastMsg(L.warnIn); return; }
+      if (p === "id" && !/^[A-Z][0-9]{9}$/.test(val.id)) { toastMsg(L.err); return; }
+      if (p === "code" && val.code !== cap) { toastMsg(L.errc); newCap(); return; }
+      if (p === "code" && orderDone) notify = true;
+      location.hash = NEXT[p];
+    }
+  });
+});
+$("info-go").addEventListener("click", function(){ location.hash = "book"; });
+$("fleet-next").addEventListener("click", function(){
+  if (!fleetSel.length) { toastMsg(LANGS[cur].wFleet); return; }
+  legs[legIdx].fleet = fleetSel.slice(); location.hash = "order1";
+});
+$("page-fleet").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  var L = LANGS[cur];
+  if (b.dataset.fm) { fleetMode = +b.dataset.fm; fleetSel = []; renderFleet(); }
+  else if (b.dataset.fl) {
+    var x = b.dataset.fl, at = fleetSel.indexOf(x);
+    if (fleetMode === 1) fleetSel = [x];
+    else if (at > -1) fleetSel.splice(at, 1);
+    else if (fleetSel.length >= 3) { toastMsg(L.max3); return; }
+    else fleetSel.push(x);
+    renderFleet();
+  }
+});
+$("oq-prev").addEventListener("click", function(){ if (oqIdx > 0) { oqIdx--; renderOQ(); } });
+$("oq-next").addEventListener("click", function(){ if (oqIdx < orders.length - 1) { oqIdx++; renderOQ(); } });
+$("oq-frame").addEventListener("click", function(e){
+  var b = e.target.closest("[data-oq]"); if (!b) return;
+  var a = b.dataset.oq;
+  if (a === "contact") showContact();
+  else if (a === "cancel") askCancelOrder();
+  else if (a === "rate") { rateIdx = oqIdx; ratings = [0,0,0]; location.hash = "rate"; }
+});
+$("rbody").addEventListener("click", function(e){
+  var b = e.target.closest("[data-s]"); if (!b) return;
+  ratings[+b.dataset.r] = +b.dataset.s; renderRate();
+});
+$("r-send").addEventListener("click", function(){
+  var L = LANGS[cur];
+  if (ratings.some(function(v){ return !v; })) { toastMsg(L.wRate); return; }
+  if (orders[rateIdx]) orders[rateIdx].rated = true;
+  toastMsg(L.rThanks); location.hash = "orderq";
+});
+document.querySelectorAll("[data-mt]").forEach(function(b){ b.addEventListener("click", function(){ location.hash = b.dataset.mt; }); });
+$("pf-edit").addEventListener("click", function(){
+  if (pfEdit) document.querySelectorAll("#pf-body input").forEach(function(i){ prof[+i.dataset.p] = i.value; });
+  pfEdit = !pfEdit; renderProf();
+});
+$("pf-pw").addEventListener("click", function(){ location.hash = "pwchange"; });
+$("page-pwchange").addEventListener("click", function(e){
+  var fd = e.target.closest("[data-f]"); if (fd) { pwAct = +fd.dataset.f; renderPwc(); return; }
+  var b = e.target.closest("button"); if (!b) return;
+  var L = LANGS[cur], a = b.dataset.a;
+  if (b.dataset.k !== undefined) { if (pwv[pwAct].length < 16) pwv[pwAct] += b.dataset.k; renderPwc(); }
+  else if (a === "bs") { pwv[pwAct] = pwv[pwAct].slice(0, -1); renderPwc(); }
+  else if (a === "clr") { pwv[pwAct] = ""; renderPwc(); }
+  else if (a === "save") {
+    if (!pwv[0] || !pwv[1]) { toastMsg(L.warnIn); return; }
+    if (pwv[0] !== pwv[1]) { toastMsg(L.pwDiff); return; }
+    toastMsg(L.pwOk); pwv = ["",""]; location.hash = "profile";
+  }
+});
+$("fv-add").addEventListener("click", function(){ startForm(0); location.hash = "addrform"; });
+$("favlist").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.fe) { startForm(+b.dataset.fe); location.hash = "addrform"; }
+  else if (b.dataset.fd) askDel(+b.dataset.fd);
+});
+$("page-addrform").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.id === "af-go") afSearch();
+  else if (b.dataset.ap !== undefined) { var x = PLACES[+b.dataset.ap]; draft.n = x[0]; draft.city = x[1]; draft.dist = x[2]; draft.road = x[3]; draft.no = x[4]; renderForm(); }
+  else if (b.id === "af-save") saveFav();
+});
+$("page-addrform").addEventListener("input", function(e){ var d = e.target.dataset && e.target.dataset.d; if (d) draft[d] = e.target.value; });
+$("page-addrform").addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target.id === "af-q") afSearch(); });
+$("o1-next").addEventListener("click", function(){ location.hash = "order2"; });
+$("o1-cancel").addEventListener("click", cancelOrder);
+$("o2-cancel").addEventListener("click", cancelOrder);
+$("o2-info").addEventListener("click", showFare);
+$("o2-ok").addEventListener("click", function(){ stopCd(); orderDone = true; addOrder(); showDone(); });
+$("modal2").addEventListener("click", function(e){
+  var b = e.target.closest("[data-m2]"); if (!b) return;
+  var a = b.dataset.m2;
+  if (a === "close") $("modal2").classList.add("hide");
+  else if (a === "ret") { $("modal2").classList.add("hide"); startReturn(); }
+  else if (a === "query") { $("modal2").classList.add("hide"); location.hash = "orderq"; }
+  else if (a === "ocyes") { orders[oqIdx].st = "cancel"; $("modal2").classList.add("hide"); renderOQ(); }
+  else if (a === "home") { $("modal2").classList.add("hide"); location.hash = "menu"; }
+  else if (a === "delyes") { favs = favs.filter(function(f){ return f.id !== delFav; }); $("modal2").classList.add("hide"); renderFavs(); renderPlace(); }
+  else if (a.indexOf("ai") === 0) { $("modal2").classList.add("hide"); toastMsg(LANGS[cur].soon); }
+});
+$("page-place").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  var L = LANGS[cur], k = b.dataset.pk;
+  if (b.id === "place-next") { if (place.up.sel && place.dn.sel) location.hash = "ques"; else toastMsg(L.wPlace); }
+  else if (b.dataset.go) doSearch(k);
+  else if (b.dataset.c !== undefined) { place[k].sel = "c" + b.dataset.c; var ff = favById(+b.dataset.c); place[k].note = ff ? ff.note : ""; renderPlace(); }
+  else if (b.dataset.a !== undefined) { place[k].sel = "a:" + place[k].res[+b.dataset.a].v; place[k].note = ""; renderPlace(); }
+});
+$("page-place").addEventListener("input", function(e){ var n = e.target.dataset && e.target.dataset.note; if (n) place[n].note = e.target.value; });
+$("page-place").addEventListener("keydown", function(e){
+  if (e.key === "Enter" && e.target.id && e.target.id.indexOf("q-") === 0) doSearch(e.target.id.slice(2));
+});
+$("page-ques").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  var L = LANGS[cur];
+  if (b.dataset.q) { ans[b.dataset.q] = +b.dataset.i; renderQues(); }
+  else if (b.id === "ques-next") {
+    if (["q1","q2","q3","q4"].some(function(q){ return !(q === "q1" && legIdx === 1) && ans[q] === null; })) toastMsg(L.wQ);
+    else location.hash = "fleet";
+  }
+});
+$("date-next").addEventListener("click", function(){ if (!selDate) { toastMsg(LANGS[cur].wDate); return; } location.hash = "pickup"; });
+$("dates").addEventListener("click", function(e){
+  var c = e.target.closest(".cell"); if (!c) return;
+  selDate = c.dataset.label; selTs = +c.dataset.ts;
+  this.querySelectorAll(".cell").forEach(function(x){ x.setAttribute("aria-pressed", x === c); });
+});
+$("page-pickup").addEventListener("click", function(e){
+  var t = e.target.closest("button"); if (!t) return;
+  var L = LANGS[cur];
+  var s = pks[leg()];
+  if (t.dataset.h) { s.h = +t.dataset.h; renderPick(); }
+  else if (t.dataset.m) { s.m = t.dataset.m; renderPick(); }
+  else if (t.id === "btn-redo") { s.h = null; s.m = null; renderPick(); }
+  else if (t.id === "btn-next") {
+    if (s.h === null || s.m === null) { toastMsg(L.warn); return; }
+    location.hash = "place";
+  }
+});
+
+var delIdx = -1;
+function closeModal(){ $("modal").classList.add("hide"); $("modal2").classList.add("hide"); }
+$("rec-body").addEventListener("click", function(e){
+  var b = e.target.closest("[data-i]"); if (!b) return;
+  delIdx = +b.dataset.i;
+  var L = LANGS[cur];
+  $("m-ask").textContent = L.ask.replace("{d}", RECORDS[delIdx].d);
+  $("m-yes").textContent = L.yes; $("m-no").textContent = L.no;
+  $("modal").classList.remove("hide");
+});
+$("m-yes").addEventListener("click", function(){ if (delIdx > -1) RECORDS[delIdx].x = true; closeModal(); renderRec(); });
+$("m-no").addEventListener("click", closeModal);
+
+var start = 0;
+try { var s = parseInt(localStorage.getItem("lang"), 10); if (s >= 0 && s < LANGS.length) start = s; } catch(e){}
+newCap();
+window.addEventListener("resize", fit);
+setLang(start);
+route();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
